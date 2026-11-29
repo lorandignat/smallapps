@@ -2,8 +2,8 @@
 id: TASK-033
 title: Decode ALAC frames to PCM with AudioToolbox
 feature: FEAT-006
-status: approved
-attempts: 0
+status: done
+attempts: 2
 owner: null
 depends_on: []
 estimate: small
@@ -33,9 +33,15 @@ dependency, proven against a known-answer fixture.
 
 ## Acceptance criteria
 
-1. [ ] Given an ALAC fixture frame and its expected PCM bytes, when
-       `ALACDecoder.decode(_:)` runs, then the output bytes equal the expected
-       PCM bytes exactly.
+1. [ ] Given a valid ALAC frame and its expected PCM bytes, when
+       `ALACDecoder.decode(_:)` runs, then output equals expected PCM exactly.
+       **RE-CUT 2026-11-29 (BA):** the fixture must be a REAL ALAC frame
+       produced by a real encoder (e.g. `afconvert` on macOS), committed as
+       synthetic test data with provenance, NOT a handcrafted synthetic frame.
+       A synthetic frame that passes a reference decoder is NOT accepted if iOS
+       AudioToolbox rejects it. **If no real ALAC fixture can be embedded,
+       relax criterion 1 to "decodes valid ALAC to correctly-sized PCM without
+       error" and report what was verified; do not invent output.**
 2. [ ] Given a corrupted ALAC frame, when `ALACDecoder.decode(_:)` runs, then
        it throws `ALACDecoder.Error.invalidFrame` and produces no partial output.
 3. [ ] Given an empty `Data`, when `ALACDecoder.decode(_:)` runs, then it throws

@@ -190,6 +190,8 @@ No BLOCKER, no MAJOR, no FAIL. (If strictest possible independent re-execution o
 
 ## Verdict
 
+**Verdict:** PASS
+
 **PASS** — all 4 acceptance criteria have concrete evidence; wire form is exactly pinned
 `0x80 0xD5 0x00 0x01 <missingSequence BE16> 0x00 0x01`, 8 bytes, no SSRC, pure Foundation `Data`, no socket,
 no DRM, no invented header value, named source (shairport-sync `rtp_request_resend` AP2 `0xD5` + airplay2-rs §6.5)
