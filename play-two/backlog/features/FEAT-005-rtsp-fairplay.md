@@ -71,8 +71,9 @@ handshake.
 - The advertised-name settings screen — `FEAT-004` (stays proposed, not broken
   down in this job).
 - Home app control beyond adding the accessory — non-goal (SPEC §5).
-- Screen mirroring, video, HLS, AirPlay 1 senders and multiple concurrent
-  senders — non-goals (SPEC §5).
+- Video, screen video, HLS, AirPlay 1 senders and multiple concurrent senders —
+  non-goals (SPEC §5). Audio-only mirroring is in scope as increment 5 and
+  belongs to `FEAT-009` (SPEC v1.1, `DEC-019`).
 - Adding a Swift package, SDK or tool, or committing real FairPlay key tables —
   `docs/STACK.md`, SPEC §7, `DEC-001`.
 
