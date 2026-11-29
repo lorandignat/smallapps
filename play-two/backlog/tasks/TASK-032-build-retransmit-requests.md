@@ -2,7 +2,7 @@
 id: TASK-032
 title: Build retransmit requests for missing packets
 feature: FEAT-006
-status: in-progress
+status: done
 attempts: 1
 owner: null
 depends_on: [TASK-031]
