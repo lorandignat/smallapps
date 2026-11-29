@@ -148,7 +148,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 ## Counts
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 2 approved (FEAT-005, FEAT-006), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 30 done (TASK-001..TASK-030) / 37 total; 7 approved (TASK-031..TASK-037) for FEAT-006; none active
+- tasks: 31 done (TASK-001..TASK-031) / 37 total; 6 approved (TASK-032..TASK-037) for FEAT-006; none active
 - blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked)
 
 ## Recent changes
