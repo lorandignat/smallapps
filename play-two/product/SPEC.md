@@ -3,11 +3,15 @@
 Owner: `ba`. Status: `approved` at G1 on 2026-11-15. A change to any section
 after approval needs a new G1 approval and a `DEC-###`.
 
-- **Version:** 1.0
-- **Date:** 2026-11-15
+- **Version:** 1.1
+- **Date:** 2026-11-29
 - **Platform:** iOS 15.0, iPhone 6s (`docs/STACK.md`)
 - **One-liner:** An old iPhone becomes AirPlay 2 speaker for an Apple TV, playing
   through a Bluetooth speaker.
+- **Change since 1.0:** increment 3 gains NTP timing and UDP retransmit;
+  increment 4 gains advertisement recovery and now-playing metadata; a new
+  increment 5 adds audio-only mirroring (AAC-ELD, AAC-LC, ALAC). No video. See
+  `DEC-019`.
 
 ## 1. Problem
 
@@ -54,8 +58,9 @@ demonstrated, and only then is the next one specified.
 | --- | --- | --- |
 | 1. Discoverable | App publishes an AirPlay 2 receiver service and a TCP endpoint; a name; a visible state screen. No pairing, no audio. | The phone appears in the Apple TV's speaker list while the app is in the foreground. |
 | 2. Pairable | HAP pairing (SRP-3072, Ed25519, TLV8) so the device can be added in the Home app on iOS 15.3. | The Home app completes "Add Accessory" and lists the phone as a speaker. |
-| 3. Audible | RTSP setup, FairPlay v3 handshake and key decryption, buffered audio, ALAC decode, playback through the phone's own speaker. | An Apple TV stream plays, in sync with itself, on the phone speaker. |
-| 4. Useful | Audio routed to the paired Bluetooth speaker; the app keeps the receiver alive while backgrounded and the screen is off. | A full listening session from the Apple TV with the app never brought to the foreground. |
+| 3. Audible | RTSP setup, FairPlay v3 handshake and key decryption, buffered audio, ALAC decode, NTP timing, UDP audio with retransmit recovery, playback through the phone's own speaker. | An Apple TV stream plays, in sync with itself, on the phone speaker, and survives brief packet loss without an audible dropout. |
+| 4. Useful | Audio routed to the paired Bluetooth speaker; the app keeps the receiver alive while backgrounded and the screen is off; the advertisement recovers after a Wi-Fi change; now-playing metadata and album artwork are shown. | A full listening session from the Apple TV with the app never brought to the foreground, including a Wi-Fi reconnect, with track metadata visible. |
+| 5. Mirroring audio | Audio-only mirroring from the Apple TV: AAC-ELD, AAC-LC and ALAC realtime streams, with independent start/stop of the audio session. No video is received or shown. | With the TV mirroring, its system audio plays on the phone speaker, and stopping/starting mirroring starts and stops the audio cleanly. |
 
 | Also in v1 | Why |
 | --- | --- |
@@ -68,7 +73,7 @@ demonstrated, and only then is the next one specified.
 | Out of scope | Why it can wait |
 | --- | --- |
 | Multi-room grouping with the Apple TV's own output | Bluetooth latency and jitter break AP2's sub-millisecond sync. Physics, not effort (`DEC-002`). |
-| Screen mirroring, video, HLS | Audio only. A different, much larger protocol surface. |
+| Video, screen video and HLS | Audio only. Mirroring is in scope as **audio only** (increment 5); no video is received, decoded or shown. |
 | AirPlay 1 senders | v1 targets the Apple TV, which speaks AP2. AP1 compatibility is a separate feature. |
 | App Store, TestFlight, distribution of any kind | FairPlay key material makes this personal-use, sideload-only (`DEC-001`). |
 | Home app control beyond adding the accessory | Volume/playback control from the Home app is a nice-to-have that follows pairing, not a v1 criterion. |
@@ -92,8 +97,14 @@ Each is checked by the increment that owns it, and only then counts.
 - [ ] **S5.** After a failed connection (Apple TV selects the phone, then the
       phone's app is killed), the next launch advertises again with no stale
       entry left behind.
+- [ ] **S6.** After the phone leaves and rejoins the Wi-Fi network, the phone is
+      offered again as a speaker in the Apple TV list within 30 seconds, without
+      restarting the app.
+- [ ] **S7.** While the Apple TV is mirroring, its system audio plays on the
+      phone speaker, and starting or stopping mirroring starts or stops the
+      audio without leaving a stuck silent session. No video is shown.
 
-S1-S5 are observable. Nothing in this list is "feels responsive" or "works well".
+S1-S7 are observable. Nothing in this list is "feels responsive" or "works well".
 
 ## 7. Constraints
 
@@ -127,3 +138,4 @@ Neither blocks writing increment 1's spec or design; both block claiming a PASS.
 ## 9. Approval
 
 - [x] Human approved at G1 on 2026-11-15 (SPEC v0.1 approved as v1.0; stack in `docs/STACK.md` approved in the same gate)
+- [x] Human approved v1.1 at G1 on 2026-11-29 (DEC-019: NTP/retransmit, advertisement recovery, DMAP metadata, audio-only mirroring)

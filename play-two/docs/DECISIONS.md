@@ -348,3 +348,31 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   interface contract, not interop. No interop claim. No DRM material in repo.
   Human supplies real implementation and material separately. Future DEC needed
   if the real implementation requires a new dependency or interface change.
+
+## DEC-019 — SPEC v1.1: reliability, recovery, metadata and audio-only mirroring
+
+- date: 2026-11-29
+- status: accepted (human decision at G1, 2026-11-29)
+- owner: ba
+- context: The human reviewed a list of AirPlay 2 receiver capabilities. Four
+  are already satisfied by FEAT-002/FEAT-003 and the current listener; one
+  (Android's `WifiManager.MulticastLock`) has no iOS equivalent; the rest are
+  real gaps for an audible, reliable receiver. The Apple TV is the only sender.
+- decision: Extend the spec to v1.1:
+  - **Increment 3 (audible)** gains NTP timing and UDP audio with retransmit
+    recovery; they belong to FEAT-006, not a later increment.
+  - **Increment 4 (useful)** gains advertisement/listener recovery after a
+    Wi-Fi change (restart on `.failed`/`.waiting`, re-advertise without relaunch)
+    and now-playing metadata (DMAP) with an album-artwork overlay.
+  - **New increment 5** adds audio-only mirroring: AAC-ELD, AAC-LC and ALAC
+    realtime streams with independent audio start/stop. **No video** is
+    received, decoded or shown.
+  - Multicast lock is explicitly **not** adopted: it is an Android API. iOS uses
+    Bonjour through `NWListener` plus the local-network permission and
+    `NSBonjourServices`; raw multicast would need Apple's multicast entitlement
+    and is not used.
+- consequences: SPEC v1.1 re-approved at G1. Success criteria S6 (Wi-Fi
+  rejoin recovery) and S7 (audio-only mirroring) added. PM cuts the increment-3
+  additions into FEAT-006 and adds feature-level entries for increment 4/5.
+  No new dependency or SDK is authorised by this DEC; any realtime audio codec
+  that is not available through AudioToolbox needs its own DEC.
