@@ -19,6 +19,7 @@ reads it every cycle.
 | FEAT-007 | Advertisement and listener recovery after a Wi-Fi change | The phone leaves and rejoins Wi-Fi, and the Apple TV offers it again within 30 seconds without relaunching the app | proposed | 0 |
 | FEAT-008 | Now-playing metadata and album artwork | While audio plays, the app shows the track's title, artist, album and artwork, updating as tracks change and clearing when the stream ends | proposed | 0 |
 | FEAT-009 | Audio-only mirroring (AAC-ELD, AAC-LC, ALAC) | With the Apple TV mirroring, its system audio plays on the phone speaker, and starting/stopping mirroring starts/stops the audio cleanly; no video | proposed | 0 |
+| FEAT-010 | HAP accessory discovery (_hap._tcp) | The Home app's "Add Accessory" finds PlayTwo and completes pairing, so the phone is listed as a speaker and paired. | proposed | 0 |
 
 FEAT-002/003 are increment 2 (`DEC-002`, pairable); FEAT-004 is the settings
 screen listed under "Also in v1" (`SPEC` §4), assigned to increment 2 by
@@ -127,12 +128,13 @@ G4. `Attempts` counts developer launches; three means escalate.
 
 ## Counts
 
-- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 9 total; 1 approved (FEAT-005), 5 proposed (FEAT-004, FEAT-006, FEAT-007, FEAT-008, FEAT-009)
+- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 1 approved (FEAT-005), 6 proposed (FEAT-004, FEAT-006, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
 - tasks: 26 done (TASK-001..TASK-010, TASK-011..TASK-026) / 28 total; 1 approved (TASK-028, FEAT-005); 1 in-review (TASK-027)
 - blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked)
 
 ## Recent changes
 
+- 2026-11-29 — Added FEAT-010 (HAP accessory discovery, `_hap._tcp`), `proposed`, feature-level, no tasks. Closes the gap FEAT-003 left: HAP endpoints exist on port 7000 but no `_hap._tcp` Bonjour service or TXT record was ever published, so the Home app cannot discover the accessory and pairing is impossible on a device. FEAT-010 publishes `_hap._tcp` (id, md, pv, c#, s#, ff, ci, sf, sh) on port 7000 alongside `_airplay._tcp`, computes `sh` from the setup code + salt (FEAT-002), and device-verifies S2. depends_on [FEAT-003]. Counts: features 9→10, proposed 5→6. No task status moved; TASK-027/TASK-028 untouched.
 - 2026-11-29 — SPEC v1.1 scope applied at feature level (DEC-019; G1 2026-11-29).
   FEAT-006 amended (still `proposed`, feature level): NTP timing and UDP audio
   with retransmit recovery added to its slice, demo, scope and criteria; trace

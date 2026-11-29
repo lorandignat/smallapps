@@ -3,7 +3,7 @@
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
 **Updated:** 2026-11-29 · **Phase:** build (increment 3) · **Active feature:** FEAT-005 (approved)
-**Active task:** TASK-027 in-progress, attempt 1 (boundary stub, DEC-016)
+**Active task:** TASK-027 in-review, attempt 1 (boundary stub; 96/0)
 
 ## Status
 
@@ -19,6 +19,13 @@ out-of-band later. No real DRM in repo.
 TASK-027 (boundary stub) is in the developer → QA loop. Then TASK-028
 (`decryptStreamKey` stub) on PASS. After FEAT-005: break down FEAT-006, which
 needs a DEC on QQ-011 (ALAC decode route) first.
+
+## Blocker discovered 2026-11-29
+Pairing is currently impossible on a device: PlayTwo advertises only
+`_airplay._tcp`; the Home app discovers accessories via `_hap._tcp`, which is
+not published. FEAT-003 endpoints exist on port 7000 but nothing points the Home
+app at them. Added FEAT-010 (proposed) to close this gap; it must land before
+S2 can be demonstrated. FEAT-003's "done" status is code/task-level only.
 
 ## Approved gates
 
