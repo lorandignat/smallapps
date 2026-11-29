@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-11-29 · **Phase:** build (FEAT-006 G3 pending) · **Active feature:** FEAT-005 code/task level complete (TASK-022..028 done); FEAT-006 breakdown proposed (G3 pending) (increment 3, second slice; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-007..010 proposed
-· **Active task:** TASK-031 (FEAT-006, in-progress, attempt 1) — RTP audio receive
+· **Active task:** none — TASK-031 done (4/0); next TASK-032 (retransmit)
 
 ## Features
 
@@ -64,7 +64,7 @@ this job; FEAT-004 remains proposed and is not broken down. Increment 4
 | TASK-028 | FEAT-005 | Decrypt the stream key with FairPlay v3 and a test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-028-review.md (7/0) |
 | TASK-029 | FEAT-006 | Parse RTSP SETUP transport ports | done | 1 | PASS 2026-11-29 (unit 3/0; full bundle flaky — Mac sleep) |
 | TASK-030 | FEAT-006 | Derive playback timing from NTP packets | proposed | 0 | — |
-| TASK-031 | FEAT-006 | Receive RTP audio packets | proposed | 0 | — |
+| TASK-031 | FEAT-006 | Receive RTP audio packets | done | 1 | PASS 2026-11-29 — qa/reports/TASK-031-review.md (4/0)
 | TASK-032 | FEAT-006 | Build retransmit requests for missing packets | proposed | 0 | — |
 | TASK-033 | FEAT-006 | Decode ALAC frames to PCM with AudioToolbox | proposed | 0 | — |
 | TASK-034 | FEAT-006 | Buffer audio packets with underrun detection | proposed | 0 | — |
