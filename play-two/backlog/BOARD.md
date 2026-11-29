@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-11-29 · **Phase:** build (FEAT-006 G3 pending) · **Active feature:** FEAT-005 code/task level complete (TASK-022..028 done); FEAT-006 breakdown proposed (G3 pending) (increment 3, second slice; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-007..010 proposed
-· **Active task:** none — TASK-030 done (6/0); next TASK-031 (RTP receive)
+· **Active task:** TASK-031 (FEAT-006, in-progress, attempt 1) — RTP audio receive
 
 ## Features
 

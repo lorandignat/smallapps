@@ -4,8 +4,8 @@
   // Default model for a session that has not picked one.
   "model": "opencode/tidepool-alpha-free",
   // The subagents (pm, developer, qa) are pinned to
-  // `opencode/beam-free` in `.opencode/agents/*.md`, so a launcher that ignores
-  // the global default still lands on the same model.
+  // `opencode/seaglass-alpha-free` in `.opencode/agents/*.md`, so a launcher
+  // that ignores the global default still lands on the same model.
 
   // The only agent the human talks to.
   "default_agent": "ba",
