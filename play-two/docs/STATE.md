@@ -16,9 +16,11 @@ out-of-band later. No real DRM in repo.
 
 ## Next action
 
-TASK-027 (boundary stub) is in the developer → QA loop. Then TASK-028
-(`decryptStreamKey` stub) on PASS. After FEAT-005: break down FEAT-006, which
-needs a DEC on QQ-011 (ALAC decode route) first.
+FEAT-005 code/task level complete (TASK-022..028 PASS; FairPlay stubs DEC-016 +
+DEC-020 placeholder). QQ-011 resolved as DEC-021 (AudioToolbox). FEAT-006 approved
+(G2/G3) and broken down into TASK-029..037 (9 tasks, approved). Build loop next:
+TASK-029 (Parse RTSP SETUP transport ports). FEAT-010 (HAP discovery) proposed
+and blocks S2.
 
 ## Blocker discovered 2026-11-29
 Pairing is currently impossible on a device: PlayTwo advertises only
@@ -31,4 +33,4 @@ S2 can be demonstrated. FEAT-003's "done" status is code/task-level only.
 
 G1 2026-11-15 · G2 2026-11-15 · G3 2026-11-16 · FEAT-005 G2/G3 2026-11-22 · G4
 TASK-001..024,026 · TASK-025 BA PASS. DEC-015/016 accepted; DEC-017 proposed.
-DEC-018 accepted. QQ-003 default; QQ-009/010/012 closed; QQ-011 open.
+DEC-018/020/021 accepted. QQ-003 default; QQ-009/010/011/012 closed.

@@ -349,6 +349,23 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   Human supplies real implementation and material separately. Future DEC needed
   if the real implementation requires a new dependency or interface change.
 
+## DEC-021 — FEAT-006 ALAC decode route: AudioToolbox
+
+- date: 2026-11-29
+- status: accepted (human decision, "make it go faster")
+- owner: ba
+- context: QQ-011 asks which ALAC decode route FEAT-006 uses. STACK.md pins
+  Foundation/CryptoKit; any new dependency needs a DEC and human approval. The
+  only in-stack decoder on iOS 15 is AudioToolbox's `AudioConverter` (and
+  `AVAudioConverter`), which decodes ALAC to PCM without a third-party library.
+- decision: FEAT-006 decodes ALAC with AudioToolbox (`AudioConverter`/`AVAudioConverter`),
+  in-process, no new dependency. NTP timing uses a small in-project
+  implementation over UDP (no external NTP library). UDP retransmit is implemented
+  against the AirPlay control port using the existing Network.framework.
+- consequences: QQ-011 resolved. No new dependency or SDK. FEAT-006 can be broken
+  down. If AudioToolbox proves insufficient (e.g. ALAC packet framing from the
+  AirPlay stream), a follow-up DEC is required before adding a decoder.
+
 ## DEC-020 — Demo placeholder audio for the FairPlay path
 
 - date: 2026-11-29

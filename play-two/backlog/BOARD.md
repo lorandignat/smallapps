@@ -3,8 +3,8 @@
 Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
-**Updated:** 2026-11-29 · **Phase:** build · **Active feature:** FEAT-005 approved (increment 3, first slice; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-006..009 proposed
-· **Active task:** none — FEAT-005 code/task level complete (TASK-027/028 done); next: QQ-011 DEC then FEAT-006 breakdown
+**Updated:** 2026-11-29 · **Phase:** build (FEAT-006 G3 pending) · **Active feature:** FEAT-005 code/task level complete (TASK-022..028 done); FEAT-006 breakdown proposed (G3 pending) (increment 3, second slice; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-007..010 proposed
+· **Active task:** none — FEAT-005 code/task level complete; FEAT-006 approved (TASK-029..037); next dev task TASK-029
 
 ## Features
 
@@ -15,7 +15,7 @@ reads it every cycle.
 | FEAT-003 | HAP pairing endpoints and persistence | The Home app completes "Add Accessory" with the phone and lists it as a speaker, and the pairing survives an app restart | done | 6 done |
 | FEAT-004 | Configurable advertised name | The owner sets the advertised name in the app, and the Apple TV and Home app show that name instead of the default | proposed | 0 |
 | FEAT-005 | RTSP setup and FairPlay v3 key decryption | An Apple TV RTSP setup completes and FairPlay v3 yields the AES stream key; the phone speaker is still silent | approved | 7 |
-| FEAT-006 | Buffered ALAC playback on the phone speaker | With the AES key, a real Apple TV stream is NTP-timed, buffered, ALAC-decoded and heard on the phone's own speaker for 10 minutes without dropping, recovering from brief packet loss | proposed | 0 |
+| FEAT-006 | Buffered ALAC playback on the phone speaker | With the AES key, a real Apple TV stream is NTP-timed, buffered, ALAC-decoded and heard on the phone's own speaker for 10 minutes without dropping, recovering from brief packet loss | approved | 9 (TASK-029..037) |
 | FEAT-007 | Advertisement and listener recovery after a Wi-Fi change | The phone leaves and rejoins Wi-Fi, and the Apple TV offers it again within 30 seconds without relaunching the app | proposed | 0 |
 | FEAT-008 | Now-playing metadata and album artwork | While audio plays, the app shows the track's title, artist, album and artwork, updating as tracks change and clearing when the stream ends | proposed | 0 |
 | FEAT-009 | Audio-only mirroring (AAC-ELD, AAC-LC, ALAC) | With the Apple TV mirroring, its system audio plays on the phone speaker, and starting/stopping mirroring starts/stops the audio cleanly; no video | proposed | 0 |
@@ -62,6 +62,15 @@ this job; FEAT-004 remains proposed and is not broken down. Increment 4
 | TASK-026 | FEAT-005 | Parse the FairPlay fields of a SETUP request | done | 2 | PASS 2026-11-22 attempt 2 — qa/reports/TASK-026-review.md |
 | TASK-027 | FEAT-005 | Generate Apple-Response from a challenge and test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-027-review.md (96/0) |
 | TASK-028 | FEAT-005 | Decrypt the stream key with FairPlay v3 and a test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-028-review.md (7/0) |
+| TASK-029 | FEAT-006 | Parse RTSP SETUP transport ports | proposed | 0 | — |
+| TASK-030 | FEAT-006 | Derive playback timing from NTP packets | proposed | 0 | — |
+| TASK-031 | FEAT-006 | Receive RTP audio packets | proposed | 0 | — |
+| TASK-032 | FEAT-006 | Build retransmit requests for missing packets | proposed | 0 | — |
+| TASK-033 | FEAT-006 | Decode ALAC frames to PCM with AudioToolbox | proposed | 0 | — |
+| TASK-034 | FEAT-006 | Buffer audio packets with underrun detection | proposed | 0 | — |
+| TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | proposed | 0 | — |
+| TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | proposed | 0 | — |
+| TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | proposed | 0 | — |
 
 Dependency order for the build loop: 001 → 010 → 002 → 003 → 004 → 005 → 006 →
 007 → 008 → 009. Tasks 002, 003 and 010 all depended only on 001; TASK-010 ran
@@ -83,6 +92,16 @@ TASK-025 DEC recorded; 028 needs 025+027 and the same DEC. TASK-027/028 are
 approved in the backlog but **MUST NOT** be moved to `in-progress` until
 TASK-025's FairPlay key-table DEC is recorded and any required human approval
 is present. G2/G3 approved 2026-11-22 (BA); TASK-022 is next.
+
+Dependency order for FEAT-006 (proposed, G3 pending): 029 → (030, 031) →
+(032, 034) → 035; 033 independent; 036 depends on 027/028/029; 037 integrates
+030–036. 030 and 031 can run in parallel after 029; 032 needs 031; 034 needs
+031; 035 needs 033+034; 036 needs the FEAT-005 FairPlay boundary (027/028)
+and 029; 037 runs last. All tasks are `proposed` and must not start until BA
+approves G2/G3. FEAT-005 is code/task level complete but FairPlay remains an
+honest stub (DEC-016) returning `.notImplemented`, with a DEC-020 placeholder
+audio (synthetic sine tone) used for audible demos; FEAT-006 builds on that
+stub boundary.
 
 ## Blockers
 
@@ -128,12 +147,27 @@ G4. `Attempts` counts developer launches; three means escalate.
 
 ## Counts
 
-- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 1 approved (FEAT-005), 6 proposed (FEAT-004, FEAT-006, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 28 done (TASK-001..TASK-028) / 28 total; none active; FEAT-005 code/task level complete (FairPlay stubs)
+- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 2 approved (FEAT-005, FEAT-006), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
+- tasks: 28 done (TASK-001..TASK-028) / 37 total; 9 approved (TASK-029..TASK-037) for FEAT-006; none active; FEAT-005 code/task level complete (FairPlay stubs); FEAT-006 approved (G2/G3 2026-11-29)
 - blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked)
 
 ## Recent changes
 
+- 2026-11-29 — FEAT-006 approved (G2/G3) and broken down: TASK-029..037 (9 tasks, approved). DEC-021 records ALAC route (AudioToolbox, no new dependency); QQ-011 resolved. FEAT-005 code/task level complete (FairPlay stubs); FEAT-006 build loop starts with TASK-029. Counts: features 2 approved (FEAT-005, FEAT-006); tasks 9 approved.
+
+- 2026-11-29 — FEAT-006 breakdown proposed (G3 pending): added 9 tasks
+  TASK-029..TASK-037 (RTSP SETUP transport ports; NTP timing; RTP reception;
+  retransmit requests; ALAC decode via AudioToolbox; audio buffering with
+  underrun detection; phone-speaker playback; FairPlay call-site wiring using the
+  DEC-016 stub + DEC-020 placeholder audio; reception/decoding/playback
+  coordinator). FEAT-006 stays `proposed` until BA approves G2/G3. Carried
+  caveat: FEAT-005 is code/task level complete (TASK-022..028 done, 96/0) but
+  its FairPlay layer is an honest stub (DEC-016) returning `.notImplemented`,
+  plus a DEC-020 placeholder audio (synthetic sine tone) for audible demos;
+  FEAT-006 builds on that stub boundary and uses the placeholder for audible
+  output until the real implementation lands. Counts: tasks 28 → 37 (9
+  proposed); features unchanged (3 done / 10 total). No task set in-progress; no
+  source/qa/docs/state changed.
 - 2026-11-29 — Added FEAT-010 (HAP accessory discovery, `_hap._tcp`), `proposed`, feature-level, no tasks. Closes the gap FEAT-003 left: HAP endpoints exist on port 7000 but no `_hap._tcp` Bonjour service or TXT record was ever published, so the Home app cannot discover the accessory and pairing is impossible on a device. FEAT-010 publishes `_hap._tcp` (id, md, pv, c#, s#, ff, ci, sf, sh) on port 7000 alongside `_airplay._tcp`, computes `sh` from the setup code + salt (FEAT-002), and device-verifies S2. depends_on [FEAT-003]. Counts: features 9→10, proposed 5→6. No task status moved; TASK-027/TASK-028 untouched.
 - 2026-11-29 — SPEC v1.1 scope applied at feature level (DEC-019; G1 2026-11-29).
   FEAT-006 amended (still `proposed`, feature level): NTP timing and UDP audio
