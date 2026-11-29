@@ -1,7 +1,7 @@
 ---
 id: FEAT-006
 title: Buffered ALAC playback on the phone speaker
-status: proposed
+status: approved
 slice: With the AES key from FEAT-005, a real Apple TV stream is NTP-timed, buffered, ALAC-decoded and heard on the phone's own speaker for ten minutes without dropping, recovering from brief packet loss.
 spec_ref: product/SPEC.md#4-scope-v1
 depends_on: [FEAT-005]
@@ -117,12 +117,29 @@ the next increment (`DEC-002`, SPEC §7).
 
 ## Tasks
 
-Not broken down until FEAT-005 closes (`DEC-002`: one feature broken down at a
-time). No task IDs are reserved or created for this feature in this job.
+Dependency order, one at a time. Only this feature is broken down; FEAT-007,
+FEAT-008 and FEAT-009 stay at feature level until their turn (`DEC-002`).
+TASK-029 parses the stream transport; TASK-030/TASK-031 can run in parallel;
+TASK-032 depends on TASK-031; TASK-033 is independent; TASK-034 depends on
+TASK-031; TASK-035 depends on TASK-033+TASK-034; TASK-036 depends on
+TASK-027/TASK-028/TASK-029; TASK-037 integrates TASK-030..TASK-036. R2
+high-water is **96** after TASK-028 (`qa/REGRESSION.md` R2). FEAT-005 is code/task
+level complete but its FairPlay layer is an honest stub (DEC-016) returning
+`.notImplemented`, with a DEC-020 placeholder audio (synthetic sine tone) for
+audible demos; FEAT-006 builds on that stub boundary and uses the placeholder
+for audible output until the real implementation lands.
 
 | ID | Title | Status |
 | --- | --- | --- |
-| — | Not yet broken down | — |
+| TASK-029 | Parse RTSP SETUP transport ports | proposed |
+| TASK-030 | Derive playback timing from NTP packets | proposed |
+| TASK-031 | Receive RTP audio packets | proposed |
+| TASK-032 | Build retransmit requests for missing packets | proposed |
+| TASK-033 | Decode ALAC frames to PCM with AudioToolbox | proposed |
+| TASK-034 | Buffer audio packets with underrun detection | proposed |
+| TASK-035 | Play PCM buffers through the phone speaker | proposed |
+| TASK-036 | Wire the FairPlay call site into the audio pipeline | proposed |
+| TASK-037 | Coordinate reception, decoding, playback | proposed |
 
 ## Notes
 

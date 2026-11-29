@@ -18,9 +18,10 @@ out-of-band later. No real DRM in repo.
 
 FEAT-005 code/task level complete (TASK-022..028 PASS; FairPlay stubs DEC-016 +
 DEC-020 placeholder). QQ-011 resolved as DEC-021 (AudioToolbox). FEAT-006 approved
-(G2/G3) and broken down into TASK-029..037 (9 tasks, approved). Build loop next:
-TASK-029 (Parse RTSP SETUP transport ports). FEAT-010 (HAP discovery) proposed
-and blocks S2.
+(G2/G3) and broken down into TASK-029..037 (9 tasks). TASK-029 done (unit 3/0;
+full R2 flaky — Mac bridge down). TASK-030 next (NTP timing) when Mac awake.
+FEAT-010 (HAP discovery) proposed and blocks S2. Mac bridge down since
+2026-11-29T13:36Z; clean R2 pending.
 
 ## Blocker discovered 2026-11-29
 Pairing is currently impossible on a device: PlayTwo advertises only
