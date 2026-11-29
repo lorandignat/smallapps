@@ -2,8 +2,8 @@
 id: TASK-028
 title: Decrypt the stream key with FairPlay v3 and a test key table
 feature: FEAT-005
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: null
 depends_on: [TASK-025, TASK-027]
 estimate: small
@@ -35,19 +35,22 @@ known-answer value, proving key recovery without bundling real DRM material.
 
 ## Acceptance criteria
 
-1. [ ] Given the known-answer fixture (encrypted stream-key bytes + synthetic/
-       injected key table bytes + expected AES key bytes), when
-       `FairPlay.decryptStreamKey(encryptedKey:keyTable:)` (or equivalent) runs,
-       then the returned key bytes equal the fixture's expected AES key exactly.
-2. [ ] Given corrupted encrypted-key bytes (one byte flipped) or a missing/empty
-       key table, when the same function runs, then it returns `nil`/throws a
-       typed error and does not return a partial/wrong key.
-3. [ ] `FairPlayTests` passes: `Test Suite 'FairPlayTests' passed` and
-       `Executed 4 tests, with 0 failures` — the two TASK-027 tests still pass
-       plus the two cases above.
-4. [ ] No real FairPlay key table is added to the repository; fixture material
-       is synthetic/test-only and the test comment states it is not Apple DRM
-       material.
+1. [ ] Given a valid non-empty encrypted key and a non-empty injected key table,
+       when `FairPlay.decryptStreamKey(encryptedKey:keyTable:)` runs, then it
+       throws `FairPlay.Error.notImplemented` (honest stub; no fake crypto). The
+       function accepts the injected bytes as `Data` and does not produce a
+       partial key.
+2. [ ] Given an empty encrypted key, when the same function runs, then it throws
+       `FairPlay.Error.emptyEncryptedKey` and does not return a partial key.
+3. [ ] Given an empty/missing key table, when the same function runs, then it
+       throws `FairPlay.Error.missingKeyTable` and does not return a partial key.
+4. [ ] `FairPlayTests` passes: `Test Suite 'FairPlayTests' passed` and
+       `Executed 7 tests, with 0 failures` — the four existing tests still pass
+       plus the three cases above (the placeholder test from DEC-020 is also
+       present).
+5. [ ] No real key table is bundled, committed, or read from a file path; all
+       fixture material is synthetic/test-only and the test comment states it is
+       not Apple DRM material and that the implementation is a stub (DEC-016).
 
 ## Verification commands
 

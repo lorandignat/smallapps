@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-11-29 · **Phase:** build · **Active feature:** FEAT-005 approved (increment 3, first slice; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-006..009 proposed
-· **Active task:** TASK-028 (FEAT-005, in-progress, attempt 1); FairPlay boundary stub + placeholder (DEC-020)
+· **Active task:** none — FEAT-005 code/task level complete (TASK-027/028 done); next: QQ-011 DEC then FEAT-006 breakdown
 
 ## Features
 
@@ -61,7 +61,7 @@ this job; FEAT-004 remains proposed and is not broken down. Increment 4
 | TASK-025 | FEAT-005 | Decide how FairPlay key tables enter the app | done | 1 | BA 2026-11-22 — DEC-015 proposed, human approval required before 027/028 |
 | TASK-026 | FEAT-005 | Parse the FairPlay fields of a SETUP request | done | 2 | PASS 2026-11-22 attempt 2 — qa/reports/TASK-026-review.md |
 | TASK-027 | FEAT-005 | Generate Apple-Response from a challenge and test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-027-review.md (96/0) |
-| TASK-028 | FEAT-005 | Decrypt the stream key with FairPlay v3 and a test key table | in-progress | 1 | — |
+| TASK-028 | FEAT-005 | Decrypt the stream key with FairPlay v3 and a test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-028-review.md (7/0) |
 
 Dependency order for the build loop: 001 → 010 → 002 → 003 → 004 → 005 → 006 →
 007 → 008 → 009. Tasks 002, 003 and 010 all depended only on 001; TASK-010 ran
@@ -129,7 +129,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 ## Counts
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 1 approved (FEAT-005), 6 proposed (FEAT-004, FEAT-006, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 27 done (TASK-001..TASK-010, TASK-011..TASK-027) / 28 total; 1 in-progress (TASK-028, FEAT-005)
+- tasks: 28 done (TASK-001..TASK-028) / 28 total; none active; FEAT-005 code/task level complete (FairPlay stubs)
 - blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked)
 
 ## Recent changes

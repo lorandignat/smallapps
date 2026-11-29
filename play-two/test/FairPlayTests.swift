@@ -53,4 +53,41 @@ final class FairPlayTests: XCTestCase {
         XCTAssertEqual(String(data: bytes[8..<12], encoding: .ascii), "WAVE")
         XCTAssertGreaterThan(bytes.count, 44)
     }
+
+    // DEC-016: FairPlay v3 boundary stub — stream-key decryption (NOT Apple FairPlay
+    // v3, NOT real DRM crypto, NOT interop). Synthetic bytes only; the
+    // implementation intentionally throws `.notImplemented` for valid inputs until
+    // the human supplies a real FairPlay v3 implementation out-of-band.
+    func testDecryptStreamKeyValidInputsThrowsNotImplemented() {
+        let encryptedKey = Data([0xAA, 0xBB, 0xCC, 0xDD])
+        let keyTable = Data([0x01, 0x02, 0x03, 0x04])
+
+        XCTAssertThrowsError(
+            try FairPlay.decryptStreamKey(encryptedKey: encryptedKey, keyTable: keyTable)
+        ) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .notImplemented)
+        }
+    }
+
+    func testDecryptStreamKeyEmptyEncryptedKeyThrowsEmptyEncryptedKey() {
+        let emptyEncryptedKey = Data()
+        let keyTable = Data([0x01, 0x02, 0x03, 0x04])
+
+        XCTAssertThrowsError(
+            try FairPlay.decryptStreamKey(encryptedKey: emptyEncryptedKey, keyTable: keyTable)
+        ) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .emptyEncryptedKey)
+        }
+    }
+
+    func testDecryptStreamKeyMissingKeyTableThrowsMissingKeyTable() {
+        let encryptedKey = Data([0xAA, 0xBB, 0xCC, 0xDD])
+        let emptyKeyTable = Data()
+
+        XCTAssertThrowsError(
+            try FairPlay.decryptStreamKey(encryptedKey: encryptedKey, keyTable: emptyKeyTable)
+        ) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .missingKeyTable)
+        }
+    }
 }

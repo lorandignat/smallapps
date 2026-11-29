@@ -3,7 +3,7 @@
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
 **Updated:** 2026-11-29 · **Phase:** build (increment 3) · **Active feature:** FEAT-005 (approved)
-**Active task:** TASK-028 in-progress, attempt 1 (FairPlay decrypt stub; DEC-020 placeholder)
+**Active task:** none — FEAT-005 code/task level complete (TASK-027/028 PASS; FairPlay stubs + DEC-020 placeholder)
 
 ## Status
 
