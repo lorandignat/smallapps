@@ -328,3 +328,23 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   search for, download, generate, commit, bundle, upload, or log real FairPlay
   key material. A future DEC is needed if the injection mechanism requires a new
   dependency or if the real-table format forces an interface change.
+
+## DEC-016 — FairPlay v3 boundary stub (not implemented)
+
+- date: 2026-11-29
+- status: accepted (human decision)
+- owner: ba
+- context: TASK-027/028 require FairPlay v3 implementation; real algorithm
+  requires secret material that agents must not obtain. Human will supply the
+  real Swift implementation later. The boundary interface (functions accepting
+  injected keyTable: Data) is needed now so the receiver pipeline can be wired
+  and tested honestly.
+- decision: Build the FairPlay injection boundary as honest stubs: functions
+  accept challenge/keyTable as Data parameters and return a typed
+  `FairPlay.Error.notImplemented` error. No fake crypto, no XOR stand-in, no
+  external library call, no file loading. Synthetic tests verify boundary
+  validation (invalid input → typed error, no crash, no partial output).
+- consequences: TASK-027/028 can proceed as boundary stubs. Tests prove the
+  interface contract, not interop. No interop claim. No DRM material in repo.
+  Human supplies real implementation and material separately. Future DEC needed
+  if the real implementation requires a new dependency or interface change.

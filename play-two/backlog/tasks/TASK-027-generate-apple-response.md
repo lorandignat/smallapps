@@ -2,7 +2,7 @@
 id: TASK-027
 title: Generate Apple-Response from a challenge and test key table
 feature: FEAT-005
-status: blocked
+status: in-progress
 attempts: 1
 owner: null
 depends_on: [TASK-025, TASK-026]
@@ -34,19 +34,22 @@ proving the handshake response path without bundling real DRM material.
 
 ## Acceptance criteria
 
-1. [ ] Given the known-answer fixture (challenge bytes + synthetic/injected key
-       table bytes + expected `Apple-Response` bytes), when
-       `FairPlay.generateAppleResponse(challenge:keyTable:)` (or equivalent)
-       runs, then the returned bytes equal the fixture's expected
-       `Apple-Response` exactly.
-2. [ ] Given a malformed/too-short challenge or a missing/empty key table, when
-       the same function runs, then it returns `nil`/throws a typed error and
-       does not crash.
-3. [ ] `FairPlayTests` passes: `Test Suite 'FairPlayTests' passed` and
-       `Executed 2 tests, with 0 failures` — covering the two cases above.
-4. [ ] No real FairPlay key table is added to the repository: the fixture key
-       table in the test is synthetic/test-only and the test comment states it
-       is not Apple DRM material.
+1. [ ] Given a valid 16-byte challenge and a non-empty injected key table, when
+       `FairPlay.generateAppleResponse(challenge:keyTable:)` runs, then it throws
+       `FairPlay.Error.notImplemented` (honest stub; no fake crypto). The
+       function accepts the injected bytes as `Data` and does not produce a
+       partial response.
+2. [ ] Given a challenge of wrong length (not 16 bytes), when the same function
+       runs, then it throws `FairPlay.Error.invalidChallengeLength` and does not
+       return a partial response.
+3. [ ] Given an empty/missing key table, when the same function runs, then it
+       throws `FairPlay.Error.missingKeyTable` and does not return a partial
+       response.
+4. [ ] `FairPlayTests` passes: `Test Suite 'FairPlayTests' passed` and
+       `Executed 3 tests, with 0 failures` — covering criteria 1, 2 and 3.
+5. [ ] No real key table is bundled, committed, or read from a file path; all
+       fixture material is synthetic/test-only and the test comment states it is
+       not Apple DRM material and that the implementation is a stub (DEC-016).
 
 ## Verification commands
 
