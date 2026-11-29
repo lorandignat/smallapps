@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-11-29 · **Phase:** build (FEAT-006 G3 pending) · **Active feature:** FEAT-005 code/task level complete (TASK-022..028 done); FEAT-006 breakdown proposed (G3 pending) (increment 3, second slice; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-007..010 proposed
-· **Active task:** none — FEAT-005 code/task level complete; FEAT-006 approved (TASK-029..037); next dev task TASK-029
+· **Active task:** none — TASK-029 done (unit 3/0); Mac bridge down (clean R2 pending); next TASK-030 (NTP timing) when Mac awake
 
 ## Features
 
@@ -62,7 +62,7 @@ this job; FEAT-004 remains proposed and is not broken down. Increment 4
 | TASK-026 | FEAT-005 | Parse the FairPlay fields of a SETUP request | done | 2 | PASS 2026-11-22 attempt 2 — qa/reports/TASK-026-review.md |
 | TASK-027 | FEAT-005 | Generate Apple-Response from a challenge and test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-027-review.md (96/0) |
 | TASK-028 | FEAT-005 | Decrypt the stream key with FairPlay v3 and a test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-028-review.md (7/0) |
-| TASK-029 | FEAT-006 | Parse RTSP SETUP transport ports | proposed | 0 | — |
+| TASK-029 | FEAT-006 | Parse RTSP SETUP transport ports | done | 1 | PASS 2026-11-29 (unit 3/0; full bundle flaky — Mac sleep) |
 | TASK-030 | FEAT-006 | Derive playback timing from NTP packets | proposed | 0 | — |
 | TASK-031 | FEAT-006 | Receive RTP audio packets | proposed | 0 | — |
 | TASK-032 | FEAT-006 | Build retransmit requests for missing packets | proposed | 0 | — |
