@@ -349,6 +349,27 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   Human supplies real implementation and material separately. Future DEC needed
   if the real implementation requires a new dependency or interface change.
 
+## DEC-020 — Demo placeholder audio for the FairPlay path
+
+- date: 2026-11-29
+- status: accepted (human decision)
+- owner: ba
+- context: FairPlay v3 is not implemented (DEC-016). The receiver therefore
+  produces no audible output during development, which blocks any end-to-end
+  listening test. The human wants audible feedback now, without waiting for
+  real FairPlay material.
+- decision: Add a clearly-marked demo placeholder that returns a synthetic
+  audio tone (a short sine wave, generated in code, no external file, no DRM
+  material) wherever FairPlay v3 decryption would occur. The placeholder is a
+  separate function, never presented as FairPlay output, and carries a
+  `// TODO: replace with real FairPlay v3 decryption`. The honest
+  `notImplemented` stubs from DEC-016 remain unchanged and keep their tests.
+  No fake crypto, no external library, no new dependency.
+- consequences: The playback path can produce audible output during development
+  and demos. The placeholder must not be mistaken for real interop; it is
+  removed or replaced when the real implementation lands. No DRM material in
+  repo.
+
 ## DEC-019 — SPEC v1.1: reliability, recovery, metadata and audio-only mirroring
 
 - date: 2026-11-29
