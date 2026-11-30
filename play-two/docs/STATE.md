@@ -3,7 +3,7 @@
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
 **Updated:** 2026-11-30 · **Phase:** build (increment 3) · **Active feature:** FEAT-006 (approved)
-**Active task:** none — SPIKE-002 done; PM breakdown for v2 next, then TASK-036
+**Active task:** none — G2/G3 FEAT-011 approved; next TASK-038 (v2 provenance notice)
 
 ## Status
 
@@ -11,7 +11,7 @@ FEAT-005 code/task level complete (TASK-022..028 PASS; DEC-016 stubs + DEC-020 p
 
 ## Next action
 
-Dispatch **pm** to cut the v2 feature/tasks from SPIKE-002/DEC-024 (exact file list, v2/v3 byte criteria), then run developer → QA → G4. After that, resume FEAT-006 with **TASK-036** (wire the FairPlay call site into the audio pipeline), then TASK-037. TASK-035 closed with QA PASS at attempt 2, `AudioOutputTests` 3/0 and full bundle 127/0. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s. Device "unable to connect" from another phone is expected at this increment (no HAP discovery, RTSP SETUP unwired, FairPlay stub per DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
+Run the FEAT-011 build loop one task at a time in dependency order: **TASK-038** (provenance notice) → 039 (C setup branch) → 040 (phase-2 echo) → 041 (Swift setup guard) → 042 (Swift handshake guard), each developer → QA → G4/commit/push. FEAT-006/TASK-036/037 stay approved but queued per DEC-025; resume them after FEAT-011 closes. Real Apple Music / iTunes sender interop remains the human's observation. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s. Device "unable to connect" from another phone is expected at this increment (no HAP discovery, RTSP SETUP unwired, FairPlay stub per DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
 
 ## Blocker
 
@@ -19,4 +19,4 @@ Pairing blocked on device: PlayTwo advertises only `_airplay._tcp`; Home needs `
 
 ## Approved gates
 
-G1 2026-11-15; SPEC v1.1/DEC-019 2026-11-29 · G2/G3 FEAT-005 2026-11-22, FEAT-006 2026-11-29 · G4 TASK-001..035. DEC-015/016/018/019/020/021/022/023/024 accepted; DEC-017 proposed. SPIKE-002 done. QQ-011/012 closed.
+G1 2026-11-15; SPEC v1.1/DEC-019 2026-11-29 · G2/G3 FEAT-005 2026-11-22, FEAT-006 2026-11-29, FEAT-011 2026-11-30 · G4 TASK-001..035. DEC-015/016/018/019/020/021/022/023/024/025 accepted; DEC-017 proposed. SPIKE-002 done. QQ-011/012 closed.

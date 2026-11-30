@@ -501,3 +501,22 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   the `0x02` phase-2 header; if a device rejects it, revisit with evidence and
   a new DEC rather than an unverified change. v3 behaviour must remain
   byte-for-byte identical in tests.
+
+## DEC-025 — Schedule FEAT-011 ahead of FEAT-006
+
+- date: 2026-11-30
+- status: accepted (owner sequencing choice: "Spike first")
+- owner: ba
+- context: When the owner asked for `fp-setup` v2 they chose the spike-first
+  path, knowing FEAT-006/TASK-036 was the next approved task. The spike and
+  DEC-024 are now done, and FEAT-011 has five approved tasks. FEAT-006's
+  TASK-036/037 remain approved but not started.
+- decision: Run FEAT-011/TASK-038..042 next, one task at a time, and resume
+  FEAT-006/TASK-036/037 after FEAT-011 closes. TASK-036/037 keep their
+  `approved` status and are explicitly queued, not active. The G2 rule "only
+  the next feature has tasks" is read as "only the next feature is being
+  dispatched"; the queued FEAT-006 tasks are recorded here rather than
+  silently dropped.
+- consequences: Only one feature is dispatched at a time. If v2 interop fails
+  on a real sender, record the evidence with a new DEC before changing the
+  header; FEAT-006 is not used as a workaround.

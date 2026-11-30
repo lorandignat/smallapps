@@ -3,8 +3,8 @@
 Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
-**Updated:** 2026-11-30 · **Phase:** build (FEAT-006) · **Active feature:** FEAT-005 code/task level complete (TASK-022..028 done); FEAT-006 building increment 3 (TASK-029..035 done; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-007..010 proposed
-· **Active task:** none — TASK-035 done (3/0, 127/0); next TASK-036 (approved)
+**Updated:** 2026-11-30 · **Phase:** build (FEAT-011) · **Active feature:** FEAT-011 fp-setup v2 approved (G2/G3 2026-11-30; TASK-038..042 next per DEC-025); FEAT-005 code/task level complete; FEAT-006 TASK-036/037 approved but queued; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s; FEAT-004, FEAT-007..010 proposed
+· **Active task:** none — TASK-035 done (3/0, 127/0); next TASK-038 (approved, provenance notice)
 
 ## Features
 
@@ -20,15 +20,19 @@ reads it every cycle.
 | FEAT-008 | Now-playing metadata and album artwork | While audio plays, the app shows the track's title, artist, album and artwork, updating as tracks change and clearing when the stream ends | proposed | 0 |
 | FEAT-009 | Audio-only mirroring (AAC-ELD, AAC-LC, ALAC) | With the Apple TV mirroring, its system audio plays on the phone speaker, and starting/stopping mirroring starts/stops the audio cleanly; no video | proposed | 0 |
 | FEAT-010 | HAP accessory discovery (_hap._tcp) | The Home app's "Add Accessory" finds PlayTwo and completes pairing, so the phone is listed as a speaker and paired. | proposed | 0 |
+| FEAT-011 | FairPlay fp-setup v2 for Apple Music / iTunes RAOP senders | An Apple Music or iTunes RAOP sender completes an `FPLY 02` `fp-setup` exchange against the phone while existing `FPLY 03` replies stay byte-identical | approved | 5 |
 
 FEAT-002/003 are increment 2 (`DEC-002`, pairable); FEAT-004 is the settings
 screen listed under "Also in v1" (`SPEC` §4), assigned to increment 2 by
 `DEC-003`. FEAT-003 depends on FEAT-002; FEAT-004 depends on FEAT-001.
 FEAT-005/006 are increment 3 (`DEC-002`, audible, SPEC §4/S3): FEAT-005 is the
-RTSP/FairPlay kill-switch, FEAT-006 owns S3 and stays at feature level until
-FEAT-005 closes. FEAT-005 depends on FEAT-003. Only FEAT-005 is broken down in
-this job; FEAT-004 remains proposed and is not broken down. Increment 4
-(useful) has no feature files yet.
+RTSP/FairPlay kill-switch, FEAT-006 owns S3 and is building. FEAT-005 depends
+on FEAT-003. Increment 4 (useful) is covered by FEAT-007/008; increment 5
+(audio-only mirroring) by FEAT-009, and FEAT-010 closes HAP discovery.
+FEAT-011 is an additive v2 extension of increment 3 under `DEC-024`, depends
+on FEAT-005 and is broken down into approved TASK-038..042. G2/G3 passed
+2026-11-30; `DEC-025` schedules it ahead of the queued FEAT-006 tasks.
+FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
 
 ## Tasks
 
@@ -71,6 +75,11 @@ this job; FEAT-004 remains proposed and is not broken down. Increment 4
 | TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | done | 2 | PASS 2026-11-30 — qa/reports/TASK-035-review.md (3/0, 127/0) |
 | TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | approved | 0 | — |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | approved | 0 | — |
+| TASK-038 | FEAT-011 | Add the v2 reply provenance notice | approved | 0 | — |
+| TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | approved | 0 | — |
+| TASK-040 | FEAT-011 | Echo the request version in the phase-2 reply header | approved | 0 | — |
+| TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | approved | 0 | — |
+| TASK-042 | FEAT-011 | Accept v2 handshake requests in PlayFairSession | approved | 0 | — |
 
 Dependency order for the build loop: 001 → 010 → 002 → 003 → 004 → 005 → 006 →
 007 → 008 → 009. Tasks 002, 003 and 010 all depended only on 001; TASK-010 ran
@@ -102,6 +111,14 @@ approves G2/G3. FEAT-005 is code/task level complete but FairPlay remains an
 honest stub (DEC-016) returning `.notImplemented`, with a DEC-020 placeholder
 audio (synthetic sine tone) used for audible demos; FEAT-006 builds on that
 stub boundary.
+
+Dependency order for FEAT-011 (approved, G2/G3 2026-11-30): 038 → 039 → 040 →
+041 → 042. 038 records provenance before any upstream bytes are copied; 039
+adds the C v2 setup branch, 040 adds the single phase-2 header echo byte, 041
+relaxes the Swift setup guard and 042 relaxes the Swift handshake guard and
+covers the decrypt flow. 041 needs 039; 042 needs 040 and 041. All five append
+to one new `test/FairPlayV2Tests.swift`. No task may start until the BA records
+G2/G3; TASK-036/037 stay `approved` and untouched by this breakdown.
 
 ## Blockers
 
@@ -147,11 +164,24 @@ G4. `Attempts` counts developer launches; three means escalate.
 
 ## Counts
 
-- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 2 approved (FEAT-005, FEAT-006), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 35 done (TASK-001..TASK-035) / 37 total; 2 approved (TASK-036/037) for FEAT-006
-- blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked)
+- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 11 total; 3 approved (FEAT-005, FEAT-006, FEAT-011), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
+- tasks: 35 done (TASK-001..TASK-035) / 42 total; 2 approved but queued (TASK-036/037) for FEAT-006, 5 approved (TASK-038..042) for FEAT-011
+- blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked; FEAT-011 v2 sender interop is a human observation, not a blocker)
 
 ## Recent changes
+
+- 2026-11-30 — PM stand-in breakdown of `SPIKE-002`/`DEC-024`: added FEAT-011
+  (FairPlay `fp-setup` v2 for Apple Music / iTunes RAOP senders), `proposed`,
+  depending on FEAT-005, with five `proposed` tasks TASK-038..042 in dependency
+  order 038 → 039 → 040 → 041 → 042. The tasks carry the pinned v2 setup
+  header/length/mode patch, the single phase-2 version-echo byte, v3
+  byte-for-byte regression, unsupported-version rejection, the unchanged
+  decrypt flow, and the provenance notice; all verification uses the iPhone 14
+  / iOS 16.2 simulator destination. G2/G3 checked by the PM stand-in and
+  pending BA approval; no task set in-progress, no source/qa/docs/journal file
+  edited, TASK-036/037 statuses unchanged. Counts: features 10 → 11, proposed
+  5 → 6; tasks 37 → 42, proposed 5. Real-sender interop with the `0x02` phase-2
+  header stays the unresolved risk in `SPIKE-002`.
 
 - 2026-11-29 — FEAT-006 approved (G2/G3) and broken down: TASK-029..037 (9 tasks, approved). DEC-021 records ALAC route (AudioToolbox, no new dependency); QQ-011 resolved. FEAT-005 code/task level complete (FairPlay stubs); FEAT-006 build loop starts with TASK-029. Counts: features 2 approved (FEAT-005, FEAT-006); tasks 9 approved.
 

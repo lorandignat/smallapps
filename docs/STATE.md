@@ -3,7 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-11-30 · **Active project:** `play-two`
-**Mode:** build — SPIKE-002 done (`DEC-024`); PM breakdown for v2 next, then FEAT-006 TASK-036
+**Mode:** build — FEAT-011 v2 loop (TASK-038 next); FEAT-006 TASK-036/037 queued per DEC-025
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
@@ -11,7 +11,7 @@
 One project, in build. FEAT-003 closed at code/task level (S2a/S2b pending human
 observation). FEAT-005 code/task level done (TASK-022..028 PASS; honest FairPlay
 stubs per DEC-016). FEAT-006 building increment 3: TASK-029..034 PASS;
-TASK-035 (PCM playback) done after a clean 127/0 run, TASK-036/037 approved. R2 high-water 127/0. Owner chose spike-first for `fp-setup` v2: SPIKE-002 is done, DEC-023 (narrow additive FairPlay exception) and DEC-024 (exact file list) accepted; PM breakdown next.
+TASK-035 (PCM playback) done after a clean 127/0 run, TASK-036/037 approved. R2 high-water 127/0. Owner chose spike-first for `fp-setup` v2: SPIKE-002 done; DEC-023/024/025 accepted; FEAT-011 G2/G3 approved with TASK-038..042 in dependency order, FEAT-006 TASK-036/037 queued.
 SPEC v1.1 approved (DEC-019): NTP/retransmit in increment 3, advertisement
 recovery + DMAP metadata in increment 4, audio-only mirroring in increment 5.
 DEC-021 accepted: ALAC decode via AudioToolbox, in-project NTP, retransmit via
