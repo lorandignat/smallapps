@@ -3,7 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-11-30 · **Active project:** `play-two`
-**Mode:** build — FEAT-006 loop (TASK-035 in progress); SPEC v1.1 approved
+**Mode:** build — FEAT-006 loop (TASK-035 in rework, attempt 2); SPEC v1.1 approved
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
