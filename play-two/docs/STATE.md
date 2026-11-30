@@ -3,7 +3,7 @@
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
 **Updated:** 2026-11-30 · **Phase:** build (increment 3) · **Active feature:** FEAT-006 (approved)
-**Active task:** none — G2/G3 FEAT-011 approved; next TASK-038 (v2 provenance notice)
+**Active task:** none — TASK-038 blocked (QQ-013, Mac SSH down); FEAT-011 loop paused
 
 ## Status
 
@@ -11,7 +11,7 @@ FEAT-005 code/task level complete (TASK-022..028 PASS; DEC-016 stubs + DEC-020 p
 
 ## Next action
 
-Run the FEAT-011 build loop one task at a time in dependency order: **TASK-038** (provenance notice) → 039 (C setup branch) → 040 (phase-2 echo) → 041 (Swift setup guard) → 042 (Swift handshake guard), each developer → QA → G4/commit/push. FEAT-006/TASK-036/037 stay approved but queued per DEC-025; resume them after FEAT-011 closes. Real Apple Music / iTunes sender interop remains the human's observation. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s. Device "unable to connect" from another phone is expected at this increment (no HAP discovery, RTSP SETUP unwired, FairPlay stub per DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
+FEAT-011 loop paused at **TASK-038**: developer created `src/FairPlayC/v2-source-notice.md`; QA read `qa/reports/TASK-038-review.md` and returned BLOCKED — criteria 1-3 PASS, criterion 4 / R2 needs a Mac simulator suite run. Restore SSH to the Mac (QQ-013), run `xcodebuild -version`, `sync play-two`, then the exact task test command, then re-run QA. No commit until PASS. After TASK-038 → 039 → 040 → 041 → 042; FEAT-006 TASK-036/037 stay queued per DEC-025. Real v2 sender interop remains the human's observation. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s. Device "unable to connect" from another phone is expected at this increment (no HAP discovery, RTSP SETUP unwired, FairPlay stub per DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
 
 ## Blocker
 

@@ -3,7 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-11-30 · **Active project:** `play-two`
-**Mode:** build — FEAT-011 v2 loop (TASK-038 next); FEAT-006 TASK-036/037 queued per DEC-025
+**Mode:** build paused — TASK-038 BLOCKED on Mac SSH (QQ-013); FEAT-006 TASK-036/037 queued per DEC-025
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
@@ -20,7 +20,7 @@ big-pickle (deepseek free quota exhausted).
 
 ## Open questions and blockers
 
-DEC-017 (SRP perf/watchdog) still proposed. S2a/S2b pending human Home-app
+QQ-013: Mac SSH down; TASK-038 blocked with QA verdict BLOCKED, FEAT-011 paused until bridge returns. DEC-017 (SRP perf/watchdog) still proposed. S2a/S2b pending human Home-app
 observation. Real-phone "unable to connect" is expected at this increment (no
 `_hap._tcp` discovery — FEAT-010 proposed; RTSP SETUP unwired; FairPlay stub per
 DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.

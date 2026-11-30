@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-11-30 · **Phase:** build (FEAT-011) · **Active feature:** FEAT-011 fp-setup v2 approved (G2/G3 2026-11-30; TASK-038..042 next per DEC-025); FEAT-005 code/task level complete; FEAT-006 TASK-036/037 approved but queued; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s; FEAT-004, FEAT-007..010 proposed
-· **Active task:** none — TASK-035 done (3/0, 127/0); next TASK-038 (approved, provenance notice)
+· **Active task:** none — TASK-038 blocked (QQ-013: Mac SSH down); FEAT-011 loop paused
 
 ## Features
 
@@ -75,7 +75,7 @@ FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
 | TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | done | 2 | PASS 2026-11-30 — qa/reports/TASK-035-review.md (3/0, 127/0) |
 | TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | approved | 0 | — |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | approved | 0 | — |
-| TASK-038 | FEAT-011 | Add the v2 reply provenance notice | approved | 0 | — |
+| TASK-038 | FEAT-011 | Add the v2 reply provenance notice | blocked | 1 | QA BLOCKED — Mac SSH down (QQ-013); criteria 1-3 PASS, criterion 4 unverified |
 | TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | approved | 0 | — |
 | TASK-040 | FEAT-011 | Echo the request version in the phase-2 reply header | approved | 0 | — |
 | TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | approved | 0 | — |
@@ -166,7 +166,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 11 total; 3 approved (FEAT-005, FEAT-006, FEAT-011), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
 - tasks: 35 done (TASK-001..TASK-035) / 42 total; 2 approved but queued (TASK-036/037) for FEAT-006, 5 approved (TASK-038..042) for FEAT-011
-- blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked; FEAT-011 v2 sender interop is a human observation, not a blocker)
+- blocked: 1 (TASK-038/QQ-013 — Mac SSH to <build-host>:22 down; criteria 1-3 PASS, criterion 4 needs a suite run; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
 
 ## Recent changes
 
