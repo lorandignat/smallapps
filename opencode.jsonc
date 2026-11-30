@@ -3,9 +3,10 @@
 
   // Default model for a session that has not picked one.
   "model": "opencode/tidepool-alpha-free",
-  // pm/developer are pinned to `opencode/deepseek-v4.1-flash-free#low`,
-  // qa stays on `opencode/big-pickle`, in `.opencode/agents/*.md`, so a
-  // launcher that ignores the global default still lands on the same model.
+  // pm is pinned to `opencode/deepseek-v4.1-flash-free#low`;
+  // developer and qa stay on `opencode/big-pickle` (deepseek free quota
+  // exhausted) in `.opencode/agents/*.md`, so a launcher that ignores the
+  // global default still lands on the same model.
 
   // The only agent the human talks to.
   "default_agent": "ba",
