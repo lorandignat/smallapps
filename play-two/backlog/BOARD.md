@@ -3,8 +3,8 @@
 Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
-**Updated:** 2026-11-29 · **Phase:** build (FEAT-006 G3 pending) · **Active feature:** FEAT-005 code/task level complete (TASK-022..028 done); FEAT-006 breakdown proposed (G3 pending) (increment 3, second slice; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-007..010 proposed
-· **Active task:** none — TASK-031 done (4/0); next TASK-032 (retransmit)
+**Updated:** 2026-11-30 · **Phase:** build (FEAT-006) · **Active feature:** FEAT-005 code/task level complete (TASK-022..028 done); FEAT-006 building increment 3 (TASK-029..035 done; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s); FEAT-004, FEAT-007..010 proposed
+· **Active task:** none — TASK-035 done (3/0, 127/0); next TASK-036 (approved)
 
 ## Features
 
@@ -68,9 +68,9 @@ this job; FEAT-004 remains proposed and is not broken down. Increment 4
 | TASK-032 | FEAT-006 | Build retransmit requests for missing packets | done | 1 | PASS 2026-11-29 — qa/reports/TASK-032-review.md (3/0)
 | TASK-033 | FEAT-006 | Decode ALAC frames to PCM with AudioToolbox | done | 2 | PASS 2026-11-29 — qa/reports/TASK-033-review.md (3/0, 119/0)
 | TASK-034 | FEAT-006 | Buffer audio packets with underrun detection | done | 2 | PASS 2026-11-30 — qa/reports/TASK-034-review.md (3/0, 122/0)
-| TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | in-progress | 1 | — |
-| TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | proposed | 0 | — |
-| TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | proposed | 0 | — |
+| TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | done | 2 | PASS 2026-11-30 — qa/reports/TASK-035-review.md (3/0, 127/0) |
+| TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | approved | 0 | — |
+| TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | approved | 0 | — |
 
 Dependency order for the build loop: 001 → 010 → 002 → 003 → 004 → 005 → 006 →
 007 → 008 → 009. Tasks 002, 003 and 010 all depended only on 001; TASK-010 ran
@@ -148,7 +148,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 ## Counts
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 2 approved (FEAT-005, FEAT-006), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 34 done (TASK-001..TASK-034) / 37 total; 1 in-progress (TASK-035), 2 approved (TASK-036/037) for FEAT-006
+- tasks: 35 done (TASK-001..TASK-035) / 37 total; 2 approved (TASK-036/037) for FEAT-006
 - blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked)
 
 ## Recent changes
