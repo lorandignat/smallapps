@@ -2,8 +2,8 @@
 id: TASK-034
 title: Buffer audio packets with underrun detection
 feature: FEAT-006
-status: approved
-attempts: 0
+status: done
+attempts: 2
 owner: null
 depends_on: [TASK-031]
 estimate: small
@@ -22,6 +22,12 @@ and records an underrun when a gap exceeds the configured depth.
   `test/AudioBufferTests.swift` (new).
 - Interfaces it may touch: `RTPPacket` from TASK-031; `Foundation`.
 - Files in scope (2): the two above.
+- RE-CUT 2026-11-30 (BA): attempt 1's `AudioBuffer` type name collides with
+  CoreAudio's `AudioBuffer` used in `src/Audio/ALACDecoder.swift:137`, breaking
+  the whole build. In addition to the two files above, the developer may make
+  the minimal qualification fix in `src/Audio/ALACDecoder.swift` (e.g.
+  `CoreAudioTypes.AudioBuffer(...)`) OR rename the new buffer type so it does
+  not shadow CoreAudio. Keep the change minimal and note it in `journal/<role>.md`.
 - Explicitly **do not** touch: `project.yml`, `src/Net/`, `src/HAP/`,
   `src/AirPlay/`, `src/Diagnostics/`, `src/RTSP/`, `src/PlayTwoApp.swift`,
   `src/ContentView.swift`, `docs/`, `qa/`, journals other than

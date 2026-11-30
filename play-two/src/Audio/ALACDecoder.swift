@@ -134,7 +134,7 @@ public struct ALACDecoder {
                 guard let outputBase = outputRaw.baseAddress else { return OSStatus(-1) }
                 var outputBufferList = AudioBufferList(
                     mNumberBuffers: 1,
-                    mBuffers: AudioBuffer(
+                    mBuffers: CoreAudioTypes.AudioBuffer(
                         mNumberChannels: UInt32(channelCount),
                         mDataByteSize: UInt32(outputByteCapacity),
                         mData: outputBase))

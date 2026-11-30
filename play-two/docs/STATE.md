@@ -2,16 +2,16 @@
 
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
-**Updated:** 2026-11-29 · **Phase:** build (increment 3) · **Active feature:** FEAT-006 (approved)
-**Active task:** none — TASK-033 done; next TASK-034 (buffer audio packets/underrun)
+**Updated:** 2026-11-30 · **Phase:** build (increment 3) · **Active feature:** FEAT-006 (approved)
+**Active task:** none — TASK-034 done (3/0, 122/0); next TASK-035 (play PCM on phone speaker)
 
 ## Status
 
-FEAT-005 code/task level complete (TASK-022..028 PASS; DEC-016 stubs + DEC-020 placeholder). FEAT-006 (ALAC playback, SPEC v1.1) approved/broken down (TASK-029..037). TASK-029..033 PASS. R2 high-water **119/0** (clean, 2026-11-29). Mac bridge up (disk ~99% full — watch space).
+FEAT-005 code/task level complete (TASK-022..028 PASS; DEC-016 stubs + DEC-020 placeholder). FEAT-006 (ALAC playback, SPEC v1.1) approved/broken down (TASK-029..037). TASK-029..034 PASS. R2 high-water **122/0** (clean, 2026-11-30). Mac bridge up (disk ~99% full — watch space).
 
 ## Next action
 
-Continue FEAT-006 loop one task at a time: **TASK-034** (buffer audio packets/underrun) → QA → G4/commit/push, then TASK-035..037. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s.
+Continue FEAT-006 loop one task at a time: **TASK-035** (play PCM on phone speaker) → QA → G4/commit/push, then TASK-036/037. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s. Device "unable to connect" from another phone is expected at this increment (no HAP discovery, RTSP SETUP unwired, FairPlay stub per DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
 
 ## Blocker
 

@@ -67,7 +67,7 @@ this job; FEAT-004 remains proposed and is not broken down. Increment 4
 | TASK-031 | FEAT-006 | Receive RTP audio packets | done | 1 | PASS 2026-11-29 — qa/reports/TASK-031-review.md (4/0)
 | TASK-032 | FEAT-006 | Build retransmit requests for missing packets | done | 1 | PASS 2026-11-29 — qa/reports/TASK-032-review.md (3/0)
 | TASK-033 | FEAT-006 | Decode ALAC frames to PCM with AudioToolbox | done | 2 | PASS 2026-11-29 — qa/reports/TASK-033-review.md (3/0, 119/0)
-| TASK-034 | FEAT-006 | Buffer audio packets with underrun detection | proposed | 0 | — |
+| TASK-034 | FEAT-006 | Buffer audio packets with underrun detection | done | 2 | PASS 2026-11-30 — qa/reports/TASK-034-review.md (3/0, 122/0)
 | TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | proposed | 0 | — |
 | TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | proposed | 0 | — |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | proposed | 0 | — |
@@ -148,7 +148,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 ## Counts
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 10 total; 2 approved (FEAT-005, FEAT-006), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 33 done (TASK-001..TASK-033) / 37 total; 4 approved (TASK-034..TASK-037) for FEAT-006; none active
+- tasks: 34 done (TASK-001..TASK-034) / 37 total; 3 approved (TASK-035..TASK-037) for FEAT-006; none active
 - blocked: 0 (profile expires 2026-11-23; S2a/S2b pending human observation, not blockers; TASK-027/028 approved but gated on TASK-025 DEC + required human approval, not blocked)
 
 ## Recent changes
