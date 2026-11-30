@@ -414,3 +414,33 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   additions into FEAT-006 and adds feature-level entries for increment 4/5.
   No new dependency or SDK is authorised by this DEC; any realtime audio codec
   that is not available through AudioToolbox needs its own DEC.
+
+## DEC-022 — Owner-supplied FairPlay implementation is hands-off
+
+- date: 2026-11-30
+- status: accepted (owner directive)
+- owner: ba
+- context: The owner added their own FairPlay implementation to the working
+  tree (Swift session wrapper, C sources, bridging header, RTSP `/fp-setup`
+  and `SETUP` handling, and their tests). It is uncommitted at the time of the
+  directive. The owner explicitly requires that no agent delete, modify in a
+  breaking manner, stub out, or work around it.
+- decision: Every FairPlay-related file and the RTSP files changed to carry
+  that implementation are a hard no-touch boundary for pm, developer and qa.
+  Agents may read them for interface understanding and may include them in
+  builds/tests, but must not edit, rename, move, delete, or rewrite them.
+  The owner later allowed **additive, non-breaking edits only, outside the
+  FairPlay paths**: transport work may add routes to the RTSP files as long as
+  no FairPlay code or call site changes, and the BA reviews that diff before
+  commit. Commits made by agents name files explicitly; when publishing, the
+  owner directed that the implementation be included and that sanitisation
+  must not change it. If a build or test fails because of the owner's
+  implementation, agents report the failure verbatim; they do not repair or
+  bypass it.
+- consequences: Work on transport and playback prefers new files. Any change
+  that appears to alter FairPlay behaviour is a question for the owner, not an
+  assumption. The published history carries the FairPlay sources byte-for-byte
+  as the owner wrote them; verification compares each FairPlay path between
+  `main` and `public-history`. This decision does not authorise extracting,
+  adapting or importing DRM material; DEC-015 and DEC-016 still govern the
+  no-fake-crypto rule.

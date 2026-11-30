@@ -2,32 +2,38 @@
 
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
-**Updated:** 2026-11-29 · **Active project:** `play-two`
-**Mode:** build — FEAT-005 loop (TASK-027 in progress); SPEC v1.1 approved
+**Updated:** 2026-11-30 · **Active project:** `play-two`
+**Mode:** build — FEAT-006 loop (TASK-035 in progress); SPEC v1.1 approved
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
 
 One project, in build. FEAT-003 closed at code/task level (S2a/S2b pending human
-observation). FEAT-005 G2/G3 approved; TASK-022..024,026 PASS (bundle 93/0).
-QQ-012 resolved as DEC-016: the FairPlay layer is an honest stub over injected
-bytes (`notImplemented`), no fake crypto, no external library, no file loading.
-TASK-027 (boundary stub) is in the dev → QA loop; TASK-028 is next.
-SPEC v1.1 approved at G1 (DEC-019): NTP/retransmit in increment 3, advertisement
+observation). FEAT-005 code/task level done (TASK-022..028 PASS; honest FairPlay
+stubs per DEC-016). FEAT-006 building increment 3: TASK-029..034 PASS;
+TASK-035 (PCM playback) in progress, TASK-036/037 approved. R2 high-water 122/0.
+SPEC v1.1 approved (DEC-019): NTP/retransmit in increment 3, advertisement
 recovery + DMAP metadata in increment 4, audio-only mirroring in increment 5.
-QQ-011 (ALAC decode route) still needs a DEC before FEAT-006 G3.
+DEC-021 accepted: ALAC decode via AudioToolbox, in-project NTP, retransmit via
+Network.framework — no new dependency. pm on deepseek low; developer and qa on
+big-pickle (deepseek free quota exhausted).
 
 ## Open questions and blockers
 
-QQ-011 (ALAC decode route) needs DEC before FEAT-006 G3. DEC-017 (SRP
-perf/watchdog) still proposed. S2a/S2b pending human Home-app observation.
+DEC-017 (SRP perf/watchdog) still proposed. S2a/S2b pending human Home-app
+observation. Real-phone "unable to connect" is expected at this increment (no
+`_hap._tcp` discovery — FEAT-010 proposed; RTSP SETUP unwired; FairPlay stub per
+DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
+No real FairPlay material in repo; owner supplies implementation later.
 Provisioning profile expired 2026-11-23; rebuild with `-allowProvisioningUpdates`
-regenerates it. Public history scrubbed and pushed (DEC-014).
+regenerates it. Public history scrubbed/pushed after TASK-034 commit (DEC-014).
 
 ## Recent
 
-- 2026-11-29 — SPEC v1.1 approved (DEC-019); subagents moved to deepseek v4.1
-  flash low; DEC-016 recorded; public-history pushed.
+- 2026-11-30 — TASK-034 PASS on attempt 2 (one-line CoreAudio qualification),
+  3/0 + 122/0 twice; committed `779f3b0`; TASK-035 dispatched.
+- 2026-11-30 — owner chose to continue FEAT-006 and treat device connection
+  failure as expected for the current increment.
+- 2026-11-29 — SPEC v1.1 approved (DEC-019); DEC-021 accepted; ALAC tests 3/0.
 - 2026-11-22 — Human approved play-two DEC-015 (QQ-010 closed); leak guard added
   (`play-two/local-secrets/` gitignored).
-- 2026-11-22 — TASK-026 PASS (FEAT-005, attempt 2, 93/0, R2 93).

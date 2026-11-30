@@ -3,7 +3,7 @@
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
 **Updated:** 2026-11-30 · **Phase:** build (increment 3) · **Active feature:** FEAT-006 (approved)
-**Active task:** none — TASK-034 done (3/0, 122/0); next TASK-035 (play PCM on phone speaker)
+**Active task:** TASK-035 (FEAT-006, in-progress, attempt 1) — play PCM on phone speaker
 
 ## Status
 
@@ -11,7 +11,7 @@ FEAT-005 code/task level complete (TASK-022..028 PASS; DEC-016 stubs + DEC-020 p
 
 ## Next action
 
-Continue FEAT-006 loop one task at a time: **TASK-035** (play PCM on phone speaker) → QA → G4/commit/push, then TASK-036/037. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s. Device "unable to connect" from another phone is expected at this increment (no HAP discovery, RTSP SETUP unwired, FairPlay stub per DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
+Continue FEAT-006 loop one task at a time: **TASK-035** is in-progress → QA → G4/commit/push, then TASK-036/037. FEAT-010 (HAP `_hap._tcp` discovery) remains the pairing/S2 blocker and should be prioritized once scheduled/approved. S2a/S2b still pending human observation on iPhone 6s. Device "unable to connect" from another phone is expected at this increment (no HAP discovery, RTSP SETUP unwired, FairPlay stub per DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
 
 ## Blocker
 

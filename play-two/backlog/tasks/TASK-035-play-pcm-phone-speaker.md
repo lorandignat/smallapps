@@ -2,9 +2,9 @@
 id: TASK-035
 title: Play PCM buffers through the phone speaker
 feature: FEAT-006
-status: approved
-attempts: 0
-owner: null
+status: in-progress
+attempts: 1
+owner: developer
 depends_on: [TASK-033, TASK-034]
 estimate: small
 ---
