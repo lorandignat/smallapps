@@ -26,6 +26,17 @@ final class RTSPRequestTests: XCTestCase {
         XCTAssertEqual(request?.body.count, 4)
     }
 
+    func testParseFrameLeavesFollowingRequestForNextRead() {
+        let first = Data("OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n".utf8)
+        let second = Data("OPTIONS * RTSP/1.0\r\nCSeq: 2\r\n\r\n".utf8)
+
+        let frame = RTSPRequest.parseFrame(first + second)
+
+        XCTAssertEqual(frame?.request.cseq, 1)
+        XCTAssertEqual(frame?.consumedBytes, first.count)
+        XCTAssertEqual(RTSPRequest.parseFrame(Data((first + second).dropFirst(first.count)))?.request.cseq, 2)
+    }
+
     func testReturnsNilForMalformedRequests() {
         let missingRequestLine = Data("\r\nCSeq: 1\r\n\r\n".utf8)
         let unknownProtocol = Data("OPTIONS * HTTP/1.1\r\nCSeq: 1\r\n\r\n".utf8)

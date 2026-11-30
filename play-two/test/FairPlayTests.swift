@@ -1,93 +1,107 @@
 import XCTest
 @testable import PlayTwo
 
-/// TASK-027: FairPlay v3 boundary stub tests (DEC-016).
-///
-/// These tests verify the honest injection boundary only. They are NOT Apple
-/// FairPlay v3, NOT real DRM crypto, NOT interop evidence, and they contain no
-/// real Apple DRM/key-table material. All fixtures are synthetic bytes created
-/// in-test. The implementation intentionally throws `.notImplemented` for valid
-/// inputs until the human supplies a real FairPlay v3 implementation out-of-band.
 final class FairPlayTests: XCTestCase {
+    func testSetupUsesCImplementation() throws {
+        let session = try FairPlay.Session()
+        var request = Data(count: 16)
+        request[4] = 0x03
+        request[14] = 0x00
 
-    private let validChallenge = Data((0..<16).map { UInt8($0) })
-    private let syntheticKeyTable = Data([0x01, 0x02, 0x03, 0x04])
+        let response = try session.setup(request: request)
 
-    func testValidChallengeAndNonEmptyKeyTableThrowsNotImplemented() {
-        XCTAssertThrowsError(
-            try FairPlay.generateAppleResponse(challenge: validChallenge, keyTable: syntheticKeyTable)
-        ) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .notImplemented)
+        XCTAssertEqual(response.count, 142)
+        XCTAssertEqual(Array(response.prefix(14)), [
+            0x46, 0x50, 0x4c, 0x59, 0x03, 0x01, 0x02, 0x00,
+            0x00, 0x00, 0x00, 0x82, 0x02, 0x00
+        ])
+    }
+
+    func testSetupRejectsInvalidRequestBeforeCFunctionCall() throws {
+        let session = try FairPlay.Session()
+        XCTAssertThrowsError(try session.setup(request: Data(count: 15))) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .invalidRequestLength(expected: 16, actual: 15))
+        }
+
+        var unsupportedVersion = Data(count: 16)
+        unsupportedVersion[4] = 0x02
+        XCTAssertThrowsError(try session.setup(request: unsupportedVersion)) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .unsupportedVersion)
         }
     }
 
-    func testWrongChallengeLengthThrowsInvalidChallengeLength() {
-        let shortChallenge = Data([0x00, 0x01, 0x02, 0x03])
+    func testSetupRejectsOutOfRangeModeBeforeCFunctionCall() throws {
+        let session = try FairPlay.Session()
+        var request = Data(count: 16)
+        request[4] = 0x03
+        request[14] = 0x04
 
-        XCTAssertThrowsError(
-            try FairPlay.generateAppleResponse(challenge: shortChallenge, keyTable: syntheticKeyTable)
-        ) { error in
-            XCTAssertEqual(
-                error as? FairPlay.Error,
-                .invalidChallengeLength(expected: FairPlay.challengeLength, actual: shortChallenge.count)
-            )
+        XCTAssertThrowsError(try session.setup(request: request)) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .invalidSetupMode)
         }
     }
 
-    func testMissingKeyTableThrowsMissingKeyTable() {
-        let emptyKeyTable = Data()
+    func testHandshakeUsesCImplementationAndEchoesRequestTail() throws {
+        let session = try FairPlay.Session()
+        var setup = Data(count: 16)
+        setup[4] = 0x03
+        setup[14] = 0x00
+        _ = try session.setup(request: setup)
 
-        XCTAssertThrowsError(
-            try FairPlay.generateAppleResponse(challenge: validChallenge, keyTable: emptyKeyTable)
-        ) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .missingKeyTable)
+        var request = Data(count: 164)
+        request[4] = 0x03
+        for index in 144..<164 {
+            request[index] = UInt8(index - 144)
+        }
+
+        let response = try session.handshake(request: request)
+
+        XCTAssertEqual(response.count, 32)
+        XCTAssertEqual(Array(response.prefix(12)), [
+            0x46, 0x50, 0x4c, 0x59, 0x03, 0x01, 0x04, 0x00,
+            0x00, 0x00, 0x00, 0x14
+        ])
+        XCTAssertEqual(response.suffix(20), request.suffix(20))
+    }
+
+    func testHandshakeRequiresSetup() throws {
+        let session = try FairPlay.Session()
+        var request = Data(count: 164)
+        request[4] = 0x03
+
+        XCTAssertThrowsError(try session.handshake(request: request)) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .setupRequired)
         }
     }
 
-    // DEC-020: demo placeholder audio (NOT FairPlay v3, NOT decryption).
+    func testDecryptRequiresHandshakeAndUsesCImplementation() throws {
+        let session = try FairPlay.Session()
+        XCTAssertThrowsError(try session.decrypt(input: Data(count: 72))) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .handshakeRequired)
+        }
+
+        var setup = Data(count: 16)
+        setup[4] = 0x03
+        setup[14] = 0x00
+        _ = try session.setup(request: setup)
+
+        XCTAssertThrowsError(try session.decrypt(input: Data(count: 72))) { error in
+            XCTAssertEqual(error as? FairPlay.Error, .handshakeRequired)
+        }
+
+        var handshake = Data(count: 164)
+        handshake[4] = 0x03
+        _ = try session.handshake(request: handshake)
+
+        let output = try session.decrypt(input: Data(count: 72))
+        XCTAssertEqual(output.count, 16)
+    }
+
     func testPlaceholderAudioReturnsSyntheticWavTone() {
         let bytes = FairPlay.placeholderAudio(for: Data([0xAA, 0xBB, 0xCC]))
         XCTAssertFalse(bytes.isEmpty)
-        // Minimal WAV header check: "RIFF" .... "WAVE"
         XCTAssertEqual(String(data: bytes.prefix(4), encoding: .ascii), "RIFF")
         XCTAssertEqual(String(data: bytes[8..<12], encoding: .ascii), "WAVE")
         XCTAssertGreaterThan(bytes.count, 44)
-    }
-
-    // DEC-016: FairPlay v3 boundary stub — stream-key decryption (NOT Apple FairPlay
-    // v3, NOT real DRM crypto, NOT interop). Synthetic bytes only; the
-    // implementation intentionally throws `.notImplemented` for valid inputs until
-    // the human supplies a real FairPlay v3 implementation out-of-band.
-    func testDecryptStreamKeyValidInputsThrowsNotImplemented() {
-        let encryptedKey = Data([0xAA, 0xBB, 0xCC, 0xDD])
-        let keyTable = Data([0x01, 0x02, 0x03, 0x04])
-
-        XCTAssertThrowsError(
-            try FairPlay.decryptStreamKey(encryptedKey: encryptedKey, keyTable: keyTable)
-        ) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .notImplemented)
-        }
-    }
-
-    func testDecryptStreamKeyEmptyEncryptedKeyThrowsEmptyEncryptedKey() {
-        let emptyEncryptedKey = Data()
-        let keyTable = Data([0x01, 0x02, 0x03, 0x04])
-
-        XCTAssertThrowsError(
-            try FairPlay.decryptStreamKey(encryptedKey: emptyEncryptedKey, keyTable: keyTable)
-        ) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .emptyEncryptedKey)
-        }
-    }
-
-    func testDecryptStreamKeyMissingKeyTableThrowsMissingKeyTable() {
-        let encryptedKey = Data([0xAA, 0xBB, 0xCC, 0xDD])
-        let emptyKeyTable = Data()
-
-        XCTAssertThrowsError(
-            try FairPlay.decryptStreamKey(encryptedKey: encryptedKey, keyTable: emptyKeyTable)
-        ) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .missingKeyTable)
-        }
     }
 }

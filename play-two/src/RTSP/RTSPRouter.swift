@@ -11,6 +11,10 @@ import Network
 /// unparsable input.
 final class RTSPRouter {
 
+    private final class ConnectionState {
+        var fairPlaySession: FairPlay.Session?
+    }
+
     /// The HAP server that owns HTTP routes. HTTP requests are routed through
     /// it; its HTTP semantics are unchanged (DEC-018).
     let server: HAPServer
@@ -74,15 +78,30 @@ final class RTSPRouter {
     private func handleRTSP(received: Data, on connection: NWConnection, isComplete: Bool) {
         var buffer = received
         var complete = isComplete
-        func readUntilParsed() {
-            if let request = RTSPRequest.parse(buffer) {
-                respondRTSP(to: request, on: connection)
+        let state = ConnectionState()
+
+        func readNextRequest() {
+            if let frame = RTSPRequest.parseFrame(buffer) {
+                buffer.removeSubrange(..<frame.consumedBytes)
+                respondRTSP(to: frame.request, state: state, on: connection) {
+                    if !buffer.isEmpty {
+                        readNextRequest()
+                    } else if complete {
+                        connection.cancel()
+                    } else {
+                        receiveMore()
+                    }
+                }
                 return
             }
             if complete {
                 connection.cancel()
                 return
             }
+            receiveMore()
+        }
+
+        func receiveMore() {
             connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, done, error in
                 guard error == nil else {
                     connection.cancel()
@@ -92,33 +111,105 @@ final class RTSPRouter {
                     buffer.append(data)
                 }
                 complete = done
-                if let request = RTSPRequest.parse(buffer) {
-                    self.respondRTSP(to: request, on: connection)
-                } else if done || data == nil {
+                if (done || data == nil) && data?.isEmpty != false {
                     connection.cancel()
                 } else {
-                    readUntilParsed()
+                    readNextRequest()
                 }
             }
         }
-        readUntilParsed()
+        readNextRequest()
     }
 
-    private func respondRTSP(to request: RTSPRequest, on connection: NWConnection) {
-        // OPTIONS only for this task; no speculative SETUP/ANNOUNCE routes.
-        guard request.method == "OPTIONS" else {
-            connection.cancel()
-            return
+    private func respondRTSP(
+        to request: RTSPRequest,
+        state: ConnectionState,
+        on connection: NWConnection,
+        completion: @escaping () -> Void
+    ) {
+        let payload: Data
+        if request.method == "OPTIONS" {
+            payload = RTSPResponse.options(for: request)
+        } else if request.method == "POST", requestPath(for: request) == "/fp-setup" {
+            payload = handleFairPlayPost(request, state: state)
+        } else if request.method == "SETUP" {
+            payload = handleFairPlaySetup(request, state: state)
+        } else {
+            payload = RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
         }
-        let payload = RTSPResponse.options(for: request)
+
         connection.send(
             content: payload,
             contentContext: .defaultMessage,
-            isComplete: true,
-            completion: .contentProcessed { _ in
-                connection.cancel()
+            isComplete: false,
+            completion: .contentProcessed { error in
+                guard error == nil else {
+                    connection.cancel()
+                    return
+                }
+                completion()
             }
         )
+    }
+
+    private func handleFairPlayPost(_ request: RTSPRequest, state: ConnectionState) -> Data {
+        guard request.body.count == 16 || request.body.count == 164 else {
+            return RTSPResponse.response(for: request, status: 400, reason: "Bad Request")
+        }
+
+        do {
+            if state.fairPlaySession == nil {
+                state.fairPlaySession = try FairPlay.Session()
+            }
+            guard let session = state.fairPlaySession else {
+                return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
+            }
+
+            let reply: Data
+            if request.body.count == 16 {
+                reply = try session.setup(request: request.body)
+            } else {
+                reply = try session.handshake(request: request.body)
+            }
+            return RTSPResponse.response(for: request, status: 200, reason: "OK", body: reply)
+        } catch let error as FairPlay.Error {
+            return fairPlayErrorResponse(error, for: request)
+        } catch {
+            return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
+        }
+    }
+
+    private func handleFairPlaySetup(_ request: RTSPRequest, state: ConnectionState) -> Data {
+        guard let encryptedKey = FairPlaySetup.encryptedKeyMaterial(from: request) else {
+            return RTSPResponse.response(for: request, status: 400, reason: "Bad Request")
+        }
+        guard let session = state.fairPlaySession else {
+            return fairPlayErrorResponse(.setupRequired, for: request)
+        }
+
+        do {
+            _ = try session.decrypt(input: encryptedKey)
+            // FairPlay key handling is complete, but RTSP stream transport and
+            // audio output are not yet implemented.
+            return RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
+        } catch let error as FairPlay.Error {
+            return fairPlayErrorResponse(error, for: request)
+        } catch {
+            return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
+        }
+    }
+
+    private func fairPlayErrorResponse(_ error: FairPlay.Error, for request: RTSPRequest) -> Data {
+        switch error {
+        case .initializationFailed, .operationFailed:
+            return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
+        case .invalidRequestLength, .unsupportedVersion, .invalidSetupMode, .setupRequired, .handshakeRequired:
+            return RTSPResponse.response(for: request, status: 400, reason: "Bad Request")
+        }
+    }
+
+    private func requestPath(for request: RTSPRequest) -> String {
+        URLComponents(string: request.target)?.path ?? request.target
     }
 
     // MARK: - HTTP

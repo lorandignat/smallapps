@@ -26,7 +26,7 @@ struct FairPlaySetup: Equatable {
     /// body is not a readable binary plist.
     static func parse(from request: RTSPRequest) -> FairPlaySetup? {
         guard let challenge = parseChallenge(from: request) else { return nil }
-        guard let encryptedKeyMaterial = parseEncryptedKeyMaterial(from: request) else { return nil }
+        guard let encryptedKeyMaterial = encryptedKeyMaterial(from: request) else { return nil }
         return FairPlaySetup(challenge: challenge, encryptedKeyMaterial: encryptedKeyMaterial)
     }
 
@@ -39,7 +39,7 @@ struct FairPlaySetup: Equatable {
         return data
     }
 
-    private static func parseEncryptedKeyMaterial(from request: RTSPRequest) -> Data? {
+    static func encryptedKeyMaterial(from request: RTSPRequest) -> Data? {
         guard !request.body.isEmpty else { return nil }
         guard let plist = try? PropertyListSerialization.propertyList(from: request.body, format: nil) else {
             return nil

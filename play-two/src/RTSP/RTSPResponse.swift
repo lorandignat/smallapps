@@ -5,6 +5,26 @@ import Foundation
 /// Pure value type: request in, bytes out. No socket, no I/O. Later tasks route
 /// live requests through this builder.
 struct RTSPResponse {
+    /// Builds a response with an optional binary body.
+    static func response(
+        for request: RTSPRequest,
+        status: Int,
+        reason: String,
+        body: Data = Data()
+    ) -> Data {
+        let cseq = request.header("CSeq") ?? "0"
+        var response = Data(
+            (
+                "RTSP/1.0 \(status) \(reason)\r\n"
+                    + "CSeq: \(cseq)\r\n"
+                    + "Content-Length: \(body.count)\r\n"
+                    + "\r\n"
+            ).utf8
+        )
+        response.append(body)
+        return response
+    }
+
     /// Minimal OPTIONS response for an RTSP request.
     ///
     /// Echoes the request CSeq and advertises the RTSP methods supported by the

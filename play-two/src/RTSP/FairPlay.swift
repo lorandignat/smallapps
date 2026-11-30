@@ -1,62 +1,14 @@
 import Foundation
 
-/// FairPlay v3 boundary stub (DEC-016).
-///
-/// This type defines the injection boundary the receiver pipeline will use when
-/// the real FairPlay v3 implementation is supplied by the human out-of-band.
-/// It does NOT implement Apple FairPlay v3, does NOT perform real DRM crypto,
-/// and does NOT claim interoperability. No key tables or DRM material are
-/// bundled, loaded, or generated here; callers inject bytes explicitly.
+/// Entry point for the FairPlay C session and the demo audio fallback.
 enum FairPlay {
-    /// Typed errors for the FairPlay boundary.
-    enum Error: Swift.Error, Equatable {
-        case invalidChallengeLength(expected: Int, actual: Int)
-        case missingKeyTable
-        case emptyEncryptedKey
-        case notImplemented
-    }
-
-    /// AirPlay 2 FairPlay challenge length in bytes.
-    static let challengeLength = 16
-
-    /// Honest stub for Apple-Response generation (DEC-016).
-    ///
-    /// Validates the injected boundary inputs, then throws `.notImplemented`.
-    /// No fake crypto, no partial response, no real Apple FairPlay v3 behavior.
-    static func generateAppleResponse(challenge: Data, keyTable: Data) throws -> Data {
-        guard challenge.count == challengeLength else {
-            throw Error.invalidChallengeLength(expected: challengeLength, actual: challenge.count)
-        }
-        guard !keyTable.isEmpty else {
-            throw Error.missingKeyTable
-        }
-        throw Error.notImplemented
-    }
-
-    /// Honest stub for stream-key decryption (DEC-016).
-    ///
-    /// Validates the injected boundary inputs, then throws `.notImplemented`.
-    /// No fake crypto, no partial output, no real Apple FairPlay v3 behavior.
-    static func decryptStreamKey(encryptedKey: Data, keyTable: Data) throws -> Data {
-        guard !encryptedKey.isEmpty else {
-            throw Error.emptyEncryptedKey
-        }
-        guard !keyTable.isEmpty else {
-            throw Error.missingKeyTable
-        }
-        throw Error.notImplemented
-    }
+    typealias Session = PlayFairSession
+    typealias Error = PlayFairSession.Error
 
     // MARK: - Demo placeholder (DEC-020)
     //
-    // NOT FairPlay v3. NOT decryption. This is a development/demo aid that
-    // returns a short synthetic sine-wave tone so the receiver produces audible
-    // output while the real FairPlay v3 implementation (DEC-016) is outstanding.
-    //
-    // // TODO: replace with real FairPlay v3 decryption. The bytes passed in
-    // (the encrypted stream key) are intentionally ignored here; remove this
-    // placeholder and call the real implementation once it lands. Do not treat
-    // the returned bytes as decrypted key material.
+    // NOT decryption. This development aid returns a short synthetic tone.
+    // The encrypted key is intentionally ignored and is never returned.
     static func placeholderAudio(for encryptedKey: Data) -> Data {
         // Generate a 0.3 s 440 Hz sine tone at 8 kHz, 16-bit mono, as WAV.
         let sampleRate = 8000

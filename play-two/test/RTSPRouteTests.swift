@@ -55,6 +55,46 @@ final class RTSPRouteTests: XCTestCase {
         )
     }
 
+    func testFairPlaySessionRunsSetupHandshakeAndKeyDecryptOnConnection() throws {
+        let (listener, connection) = try startRouter()
+
+        var setup = Data(count: 16)
+        setup[4] = 0x03
+        setup[14] = 0x00
+        let setupResponse = try exchange(
+            rtspRequest(method: "POST", target: "/fp-setup", cseq: 1, body: setup),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: setupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+        XCTAssertEqual(responseBody(setupResponse).count, 142)
+
+        var handshake = Data(count: 164)
+        handshake[4] = 0x03
+        let handshakeResponse = try exchange(
+            rtspRequest(method: "POST", target: "/fp-setup", cseq: 2, body: handshake),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: handshakeResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+        XCTAssertEqual(responseBody(handshakeResponse).count, 32)
+
+        let plist = try PropertyListSerialization.data(
+            fromPropertyList: ["ekey": Data(count: 72)],
+            format: .binary,
+            options: 0
+        )
+        let keySetupResponse = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 3, body: plist),
+            over: connection
+        )
+        XCTAssertTrue(
+            String(decoding: keySetupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 501 Not Implemented\r\n"),
+            "The key should be decrypted before the router reports that stream transport is not implemented"
+        )
+
+        connection.cancel()
+        stop(listener)
+    }
+
     // MARK: - Live helpers
 
     /// Starts a router-backed listener on a free ephemeral port and returns a
@@ -90,27 +130,45 @@ final class RTSPRouteTests: XCTestCase {
         wait(for: [owner.cancelled], timeout: 5)
     }
 
-    /// Sends `request` over `connection` and returns the first received chunk.
+    /// Sends one request and reads through its Content-Length-delimited response.
     private func send(_ request: String, over connection: NWConnection) throws -> Data {
+        let response = try exchange(Data(request.utf8), over: connection, isComplete: true)
+        connection.cancel()
+        return response
+    }
+
+    private func exchange(
+        _ request: Data,
+        over connection: NWConnection,
+        isComplete: Bool = false
+    ) throws -> Data {
         let semaphore = DispatchSemaphore(value: 0)
         let lock = NSLock()
         var data = Data()
-        var received = false
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { chunk, _, _, _ in
-            lock.lock()
-            if !received, let chunk, !chunk.isEmpty {
-                data = chunk
-                received = true
+        var responseComplete = false
+
+        func receiveMore() {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { chunk, _, _, _ in
+                lock.lock()
+                if let chunk, !chunk.isEmpty {
+                    data.append(chunk)
+                }
+                responseComplete = self.isCompleteRTSPResponse(data)
+                let finished = responseComplete
                 lock.unlock()
-                semaphore.signal()
-            } else {
-                lock.unlock()
+                if finished {
+                    semaphore.signal()
+                } else {
+                    receiveMore()
+                }
             }
         }
+        receiveMore()
+
         connection.send(
-            content: Data(request.utf8),
+            content: request,
             contentContext: .defaultMessage,
-            isComplete: true,
+            isComplete: isComplete,
             completion: .contentProcessed { _ in }
         )
 
@@ -119,10 +177,42 @@ final class RTSPRouteTests: XCTestCase {
             .success,
             "the router never answered the request"
         )
-        connection.cancel()
         lock.lock()
         defer { lock.unlock() }
         return data
+    }
+
+    private func rtspRequest(method: String, target: String, cseq: Int, body: Data) -> Data {
+        var request = Data(
+            "\(method) \(target) RTSP/1.0\r\nCSeq: \(cseq)\r\nContent-Length: \(body.count)\r\n\r\n".utf8
+        )
+        request.append(body)
+        return request
+    }
+
+    private func responseBody(_ response: Data) -> Data {
+        guard let separator = response.range(of: Data([13, 10, 13, 10])) else { return Data() }
+        return Data(response[separator.upperBound...])
+    }
+
+    private func isCompleteRTSPResponse(_ response: Data) -> Bool {
+        guard let separator = response.range(of: Data([13, 10, 13, 10])) else { return false }
+        let header = String(decoding: response[..<separator.lowerBound], as: UTF8.self)
+        let contentLengthLine = header
+            .components(separatedBy: "\r\n")
+            .first(where: { $0.lowercased().hasPrefix("content-length:") })
+        let contentLength: Int
+        if let contentLengthLine {
+            guard let parsedLength = Int(
+                contentLengthLine.dropFirst("Content-Length:".count).trimmingCharacters(in: .whitespaces)
+            ) else {
+                return false
+            }
+            contentLength = parsedLength
+        } else {
+            contentLength = 0
+        }
+        return response.count >= separator.upperBound + contentLength
     }
 
     // MARK: - Port helper

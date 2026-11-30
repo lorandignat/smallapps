@@ -28,6 +28,12 @@ struct RTSPRequest: Equatable {
     /// Returns `nil` for malformed input: a missing or malformed request line,
     /// an unknown protocol token, or a body shorter than `Content-Length`.
     static func parse(_ data: Data) -> RTSPRequest? {
+        parseFrame(data)?.request
+    }
+
+    /// Parses one complete request and reports how many bytes it consumed,
+    /// leaving any following request bytes for the connection's read loop.
+    static func parseFrame(_ data: Data) -> (request: RTSPRequest, consumedBytes: Int)? {
         guard let separatorRange = data.range(of: Data([13, 10, 13, 10])) else {
             return nil
         }
@@ -79,10 +85,11 @@ struct RTSPRequest: Equatable {
             }
             body = Data(remainingBody.prefix(contentLength))
         } else {
-            body = Data(remainingBody)
+            body = Data()
         }
 
-        return RTSPRequest(method: method, target: target, headers: headers, body: body)
+        let request = RTSPRequest(method: method, target: target, headers: headers, body: body)
+        return (request, bodyStart + body.count)
     }
 
     private static func headerValue(_ name: String, in headers: [String: String]) -> String? {
