@@ -23,7 +23,8 @@ Implemented and covered by unit tests:
   persistence, so the accessory can be added and recognised across launches.
 - HTTP/1.1 and RTSP/1.0 request routing on one listener. `OPTIONS`,
   `POST /fp-setup` and `SETUP` are answered; unimplemented methods fail closed.
-- FairPlay v3 session negotiation and stream-key decryption through vendored
+- FairPlay v3 `fp-setup` session negotiation and decryption of the
+  FairPlay-wrapped `ekey` into the 16-byte AES stream key, through vendored
   native libplayfair sources derived from RPiPlay. The C sources are unmodified
   and keep their upstream license notices in `src/FairPlayC/`.
 - NTP-based playback timing, RTP reception with no-SSRC retransmit requests,
@@ -40,12 +41,18 @@ complete a handshake is expected at this stage.
 
 ## FairPlay scope
 
-The receiver handles the `fp-setup` v3 exchange and the encrypted stream key
-that arrives with `SETUP`, using the vendored libplayfair implementation. It
-does **not** handle `fp-setup` v2 or the older `rsaaeskey` form, and no DRM keys
-or key tables are bundled. The development-only synthetic tone in `FairPlay` is
-a placeholder for audible demos, never a claim of decryption. Protected content
-such as Apple Music in-app audio or video DRM is out of scope.
+The receiver implements the AirPlay 2 FairPlay v3 path end to end at the key
+exchange layer: `POST /fp-setup` phase 1 and phase 2, followed by decryption of
+the 72-byte FairPlay-wrapped `ekey` from `SETUP` into the 16-byte AES stream key.
+That decryption is performed by the vendored RPiPlay-derived libplayfair C core;
+no private keys or DRM assets are added to the repository.
+
+This is deliberately narrower than PhairPlay's Kotlin handshake layer. PlayTwo
+supports `fp-setup` v3 only; the `fp-setup` v2 branch and the separate AirPlay 1
+`rsaaeskey` (RSA-OAEP) path are **not** implemented here. The development-only
+synthetic tone in `FairPlay` is a placeholder for audible demos, never a claim
+of decryption. Protected content such as Apple Music in-app audio or video DRM
+is not played by this receiver.
 
 ## Requirements
 
@@ -106,8 +113,9 @@ construction and scheduling only.
 - No multi-room grouping with the sender's own output: AP2 timing cannot be held
   over the latency of a Bluetooth route.
 - No video is received, decoded or displayed.
-- No Apple DRM material is handled; only the public AirPlay audio path is in
-  scope, and the synthetic demo tone is explicitly not decryption.
+- FairPlay v3 key exchange and wrapped-key decryption are implemented, but
+  protected content (Apple Music in-app audio, video DRM) is out of scope and
+  no DRM keys are bundled. The synthetic demo tone is explicitly not decryption.
 
 ## Layout
 
