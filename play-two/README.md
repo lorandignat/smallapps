@@ -45,7 +45,8 @@ The receiver implements the AirPlay 2 FairPlay v3 path end to end at the key
 exchange layer: `POST /fp-setup` phase 1 and phase 2, followed by decryption of
 the 72-byte FairPlay-wrapped `ekey` from `SETUP` into the 16-byte AES stream key.
 That decryption is performed by the vendored RPiPlay-derived libplayfair C core;
-no private keys or DRM assets are added to the repository.
+no private keys, captured stream keys or protected media are added to the
+repository.
 
 This is deliberately narrower than PhairPlay's Kotlin handshake layer. PlayTwo
 supports `fp-setup` v3 only; the `fp-setup` v2 branch and the separate AirPlay 1
@@ -74,8 +75,9 @@ xcodebuild -project PlayTwo.xcodeproj -scheme PlayTwo \
   -destination 'platform=iOS Simulator,name=iPhone 14,OS=16.2' test
 ```
 
-The test target runs entirely in the simulator; none of its fixtures use real
-DRM material. The authoritative regression list is `qa/REGRESSION.md`.
+The test target runs entirely in the simulator; none of its fixtures contain
+protected media or private keys. The authoritative regression list is
+`qa/REGRESSION.md`.
 
 ## Install on a device
 
@@ -115,7 +117,8 @@ construction and scheduling only.
 - No video is received, decoded or displayed.
 - FairPlay v3 key exchange and wrapped-key decryption are implemented, but
   protected content (Apple Music in-app audio, video DRM) is out of scope and
-  no DRM keys are bundled. The synthetic demo tone is explicitly not decryption.
+  no private keys or captured stream keys are bundled. The synthetic demo tone
+  is explicitly not decryption.
 
 ## Layout
 
@@ -137,7 +140,11 @@ The workspace process, gates and agent roles are described in the workspace
 - `docs/SPIKE-001-airplay2.md` records the protocol feasibility work and its
   sources.
 - The vendored FairPlay C code comes from
-  [FD-/RPiPlay](https://github.com/FD-/RPiPlay); its notices are in
-  `src/FairPlayC/`.
+  [FD-/RPiPlay](https://github.com/FD-/RPiPlay) at commit
+  `64d0341ed3bef098c940c9ed0675948870a271f9`; its notices are in
+  `src/FairPlayC/`. RPiPlay credits the original FairPlay library,
+  [EstebanKubata/playfair](https://github.com/EstebanKubata/playfair) (GPL-3.0),
+  and [Juho Vähä-Herttua's ShairPlay](https://github.com/juhovh/shairplay) for
+  FairPlay support based on it.
 - [openairplay/airplay-spec](https://github.com/openairplay/airplay-spec) is the
   community protocol reference used throughout the implementation.
