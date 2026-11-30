@@ -444,3 +444,60 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   `main` and `public-history`. This decision does not authorise extracting,
   adapting or importing DRM material; DEC-015 and DEC-016 still govern the
   no-fake-crypto rule.
+
+## DEC-023 — Narrow additive exception for `fp-setup` v2
+
+- date: 2026-11-30
+- status: accepted (human decision: "Yes, narrow exception")
+- owner: ba
+- context: The owner asked for `fp-setup` v2 so Apple Music / iTunes RAOP
+  senders can complete the handshake. PlayTwo currently accepts only
+  `FPLY 03`. DEC-022 makes the owner-supplied FairPlay files hands-off, but a
+  v2 path needs a version branch in the session wrapper or the `/fp-setup`
+  dispatch. The owner chose a spike first and authorised a narrow exception
+  only after the spike names the exact file list.
+- decision: Additive, non-breaking edits to the owner-supplied FairPlay files
+  are permitted **only** for the v2 work, and only to files named in
+  `SPIKE-002-fp-setup-v2.md` and an accepted follow-up DEC. No deletion,
+  stubbing, renaming or replacement of the owner-supplied implementation;
+  phase 2 and `playfair_decrypt` stay unchanged; v3 behaviour stays
+  byte-for-byte equivalent. Any edit is reviewed by the BA against the named
+  file list before commit. This does not authorise extracting, importing,
+  bundling or logging DRM keys or protected media; DEC-015/016 still govern the
+  no-fake-crypto rule. The spike may not edit any FairPlay file.
+- consequences: The v2 spike can investigate without touching protected paths.
+  Implementation waits for a DEC recording the exact file list and upstream
+  reply provenance/licence. If the spike cannot settle provenance or impact,
+  v2 stays blocked and FEAT-006 continues with TASK-036/037.
+
+## DEC-024 — `fp-setup` v2 implementation shape and exact additive file list
+
+- date: 2026-11-30
+- status: accepted (owner exception DEC-023; BA review after SPIKE-002)
+- owner: ba
+- context: SPIKE-002 established a pinned public source for the v2 reply
+  (`joerg-krause/shairplay @ fairplay_v2`, tree `d5f0953d`, blob `006fd934`),
+  its GPL-3.0 playfair licence, and the smallest non-breaking edit shape. The
+  upstream branch always replies with a `0x03` phase-2 header; PhairPlay
+  states v2 senders expect the request version echoed (`0x02`). No real
+  sender is available to settle interop here.
+- decision: Implement v2 by additive edits only, using option A from
+  SPIKE-002. The exact FairPlay-side file list is:
+  1. `play-two/src/FairPlayC/fairplay_playfair.c` — add four v2 arrays and the
+     `req[4] == 0x02` setup branch; echo `req[4]` into the phase-2 reply header.
+     Do not change the v3 tables or `fairplay_decrypt`.
+  2. `play-two/src/RTSP/PlayFairSession.swift` — accept `0x02` in the setup
+     and handshake version guards, keeping the mode check; no decrypt change.
+  3. `play-two/test/FairPlayV2Tests.swift` — new test file for v2 and v3
+     byte-for-byte behaviour.
+  4. `play-two/src/FairPlayC/v2-source-notice.md` — new provenance/GPL-3.0
+     notice naming the branch, PhairPlay and `EstebanKubata/playfair` via
+     the pinned RPiPlay commit. `source-notice.md` is not edited.
+  Phase 2 and `playfair_decrypt` are otherwise unchanged. No new dependency,
+  no key extraction, no bundled private keys or protected media. The BA
+  reviews the diff against this list before any commit.
+- consequences: PM may cut a feature/task with these files and the v2/v3
+  byte-level criteria. The only unresolved risk is real-sender acceptance of
+  the `0x02` phase-2 header; if a device rejects it, revisit with evidence and
+  a new DEC rather than an unverified change. v3 behaviour must remain
+  byte-for-byte identical in tests.

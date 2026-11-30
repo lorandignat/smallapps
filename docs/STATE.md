@@ -3,7 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-11-30 · **Active project:** `play-two`
-**Mode:** build — FEAT-006 loop (TASK-035 done; next TASK-036); SPEC v1.1 approved
+**Mode:** build — SPIKE-002 done (`DEC-024`); PM breakdown for v2 next, then FEAT-006 TASK-036
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
@@ -11,7 +11,7 @@
 One project, in build. FEAT-003 closed at code/task level (S2a/S2b pending human
 observation). FEAT-005 code/task level done (TASK-022..028 PASS; honest FairPlay
 stubs per DEC-016). FEAT-006 building increment 3: TASK-029..034 PASS;
-TASK-035 (PCM playback) done after a clean 127/0 run, TASK-036/037 approved. R2 high-water 127/0.
+TASK-035 (PCM playback) done after a clean 127/0 run, TASK-036/037 approved. R2 high-water 127/0. Owner chose spike-first for `fp-setup` v2: SPIKE-002 is done, DEC-023 (narrow additive FairPlay exception) and DEC-024 (exact file list) accepted; PM breakdown next.
 SPEC v1.1 approved (DEC-019): NTP/retransmit in increment 3, advertisement
 recovery + DMAP metadata in increment 4, audio-only mirroring in increment 5.
 DEC-021 accepted: ALAC decode via AudioToolbox, in-project NTP, retransmit via
@@ -27,10 +27,15 @@ DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
 Owner-supplied FairPlay implementation is in `main` at `0817aad` and hands-off
 per DEC-022; no extracted keys or protected media were added.
 Provisioning profile expired 2026-11-23; rebuild with `-allowProvisioningUpdates`
-regenerates it. Public history scrubbed/pushed at `8cefa42` (DEC-014).
+regenerates it. Public history scrubbed/pushed at `81d01e3` (DEC-014); v2
+real-sender interop remains unverified until RTSP SETUP/transport is wired.
 
 ## Recent
 
+- 2026-11-30 — Owner chose spike-first + narrow FairPlay exception for v2.
+  SPIKE-002 done with pinned upstream blob/GPL-3.0 provenance and exact file
+  list; DEC-023/024 accepted. Scrubbed history pushed at `81d01e3` (119 kept,
+  5 skipped; README/FairPlay blobs verified, 0 `f1-stream-proxy` paths).
 - 2026-11-30 — TASK-035 PASS on attempt 2 (QA 4/4, 3/0, full bundle 127/0);
   committed as `play-two/TASK-035: play PCM buffers through the phone speaker`.
 - 2026-11-30 — README provenance credit committed `bc1c2eb`; scrubbed
