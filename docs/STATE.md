@@ -32,6 +32,11 @@ regenerates it. Public history scrubbed/pushed after TASK-034 commit (DEC-014).
 
 - 2026-11-30 — TASK-034 PASS on attempt 2 (one-line CoreAudio qualification),
   3/0 + 122/0 twice; committed `779f3b0`; TASK-035 dispatched.
+- 2026-11-30 — owner-supplied FairPlay committed as `0817aad` (hands-off per
+  DEC-022); scrubbed `public-history` pushed to `origin/main` at `b1015c5`.
+  Every FairPlay path is byte-identical on `main` and `public-history`; only
+  `project.yml` has its usual private-comment rewrite. No `f1-stream-proxy`
+  commits or paths in the public history.
 - 2026-11-30 — owner chose to continue FEAT-006 and treat device connection
   failure as expected for the current increment.
 - 2026-11-29 — SPEC v1.1 approved (DEC-019); DEC-021 accepted; ALAC tests 3/0.

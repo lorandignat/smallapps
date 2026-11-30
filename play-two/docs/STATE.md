@@ -7,7 +7,7 @@
 
 ## Status
 
-FEAT-005 code/task level complete (TASK-022..028 PASS; DEC-016 stubs + DEC-020 placeholder). FEAT-006 (ALAC playback, SPEC v1.1) approved/broken down (TASK-029..037). TASK-029..034 PASS. R2 high-water **122/0** (clean, 2026-11-30). Mac bridge up (disk ~99% full — watch space).
+FEAT-005 code/task level complete (TASK-022..028 PASS; DEC-016 stubs + DEC-020 placeholder). FEAT-006 (ALAC playback, SPEC v1.1) approved/broken down (TASK-029..037). TASK-029..034 PASS. R2 high-water **122/0** (clean, 2026-11-30). Owner FairPlay implementation committed `0817aad`, hands-off per DEC-022; public history pushed at `b1015c5`, FairPlay byte-identical. Mac bridge up (disk ~99% full — watch space).
 
 ## Next action
 
