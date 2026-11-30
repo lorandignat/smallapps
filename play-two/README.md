@@ -1,104 +1,135 @@
 # PlayTwo
 
-Turns an iPhone 6s into an AirPlay 2 speaker for an Apple TV, playing the audio
-through a Bluetooth speaker. Personal, sideloaded, iOS 15 only.
+PlayTwo turns an iPhone into a small, software AirPlay 2 audio receiver. The
+phone advertises on the local network, accepts HomeKit-style pairing, negotiates
+a FairPlay session, and plays decoded AirPlay audio through the device's own
+speaker. It is a personal, sideloaded experiment for hardware you own — not a
+product, and not a way to play DRM-protected content.
 
 | | |
 | --- | --- |
-| **Status** | increment 1 in progress (3 of 10 tasks done) |
-| **Phase** | build |
-| **Platform** | iOS 15.0, iPhone 6s — Swift (`docs/STACK.md`) |
-| **v1** | increment 4 of `DEC-002`: discoverable, pairable, audible, useful |
+| Current phase | Build — increment 3 (audible streaming) |
+| Platform | iOS 15.0+, Swift 5, SwiftUI, `Network.framework`, CryptoKit |
+| Project definition | `product/SPEC.md` (v1.1) |
+| Authoritative status | `docs/STATE.md`, `backlog/BOARD.md` |
 
-## What it is
+## What it does today
 
-The phone runs a software AirPlay 2 receiver: it advertises itself on the local
-network, pairs like an accessory, decrypts the stream and plays it. Apple licenses
-that capability to hardware makers (MFi); this is a reverse-engineered
-implementation for one person's own phone. It is not distributed and cannot be.
+Implemented and covered by unit tests:
 
-AirPlay 2 rather than AirPlay 1 because the Home app can add it and the Apple TV
-can pick it as an output. Multi-room grouping with the TV's own output is
-explicitly out of scope — Bluetooth latency cannot hold AP2's sync.
+- `_airplay._tcp` advertisement on the AirPlay port with a device identity and
+  feature mask, plus a TCP listener that answers connections.
+- HAP pairing primitives (SRP-3072, Ed25519, TLV8) and pairing endpoints with
+  persistence, so the accessory can be added and recognised across launches.
+- HTTP/1.1 and RTSP/1.0 request routing on one listener. `OPTIONS`,
+  `POST /fp-setup` and `SETUP` are answered; unimplemented methods fail closed.
+- FairPlay v3 session negotiation and stream-key decryption through vendored
+  native libplayfair sources derived from RPiPlay. The C sources are unmodified
+  and keep their upstream license notices in `src/FairPlayC/`.
+- NTP-based playback timing, RTP reception with no-SSRC retransmit requests,
+  ALAC frame decoding to PCM, and a bounded jitter buffer with underrun
+  accounting.
 
-The feasibility work, with sources, is in `docs/SPIKE-001-airplay2.md`. The
-decision and its costs are `DEC-001` and `DEC-002` in `docs/DECISIONS.md`.
+In progress: connecting those pieces into a live playback path and scheduling
+PCM on the phone's speaker. See the board for the exact task state.
 
-## Current state
+Not implemented yet: end-to-end RTSP stream transport, `_hap._tcp` discovery for
+the Home app, Bluetooth route selection, Wi-Fi recovery, DMAP metadata and
+artwork, and audio-only mirroring. A sender that finds PlayTwo but cannot
+complete a handshake is expected at this stage.
 
-Increment 1 is in progress. FEAT-001 has ten tasks; the scaffold, the TXT record
-and the rename are done and PASSed, and the app builds, signs and installs on the
-reference iPhone 6s. The next task adds the RTSP listener on port 7000. The
-authoritative status is `docs/STATE.md`.
+## FairPlay scope
 
-## Stack
+The receiver handles the `fp-setup` v3 exchange and the encrypted stream key
+that arrives with `SETUP`, using the vendored libplayfair implementation. It
+does **not** handle `fp-setup` v2 or the older `rsaaeskey` form, and no DRM keys
+or key tables are bundled. The development-only synthetic tone in `FairPlay` is
+a placeholder for audible demos, never a claim of decryption. Protected content
+such as Apple Music in-app audio or video DRM is out of scope.
 
-Swift 5, iOS 15.0 deployment target, SwiftUI, `Network.framework`, `CryptoKit`,
-XcodeGen for the project file. Details and the reasoning: `docs/STACK.md`.
+## Requirements
 
-## Running it
+- A Mac with Xcode 14.2 or later, XcodeGen and `ios-deploy`.
+- An Apple ID and development team configured locally for device builds. No
+  account, team identifier or provisioning profile is part of this repository.
+- An iPhone on iOS 15.0 or later on the same Wi-Fi network as the sender.
+- A sender such as an Apple TV or another iPhone on that network.
 
-Filled in by the developer with the first scaffold task. Intended shape, from the
-workspace root:
+## Build and test
+
+From a checkout on the Mac, regenerate the Xcode project after every source
+change (`project.yml` is the source of truth):
 
 ```sh
-xcodebuild -version
-rsync -a <project> <build-host>:<build-dir>/
-xcodebuild build -scheme PlayTwo -sdk iphoneos
-xcodebuild test -scheme PlayTwo -destination 'platform=iOS Simulator,name=iPhone 16e'
-```
-
-## Running it on the iPhone
-
-The device path is repeatable and uses the Mac's Aqua session for signing.
-Prerequisites that are already true: the free Apple ID `<apple-id>`
-is signed in to Xcode on the Mac, the signing team is set for PlayTwo in Xcode,
-and `MAC_TEAM_ID` is present in local configuration (never committed).
-
-From the workspace root:
-
-```sh
-rsync -a <project> <build-host>:<build-dir>/
 xcodegen generate
-xcodebuild build -scheme PlayTwo -sdk iphoneos
-ios-deploy --bundle build/Build/Products/Debug-iphoneos/PlayTwo.app --id <udid>
-ios-deploy --justlaunch --id <udid> --bundle play-two/build/Build/Products/Debug-iphoneos/PlayTwo.app
+xcodebuild -project PlayTwo.xcodeproj -scheme PlayTwo \
+  -sdk iphonesimulator \
+  -destination 'platform=iOS Simulator,name=iPhone 14,OS=16.2' test
 ```
 
-The profile `iOS Team Provisioning Profile: com.lorand.playtwo` expires
-**2026-11-23**. After that date the app stops launching; rebuild and
-reinstall with the commands above (`-allowProvisioningUpdates` regenerates the
-profile).
+The test target runs entirely in the simulator; none of its fixtures use real
+DRM material. The authoritative regression list is `qa/REGRESSION.md`.
 
-Device: UDID `<udid>`, name
-"<device>", iOS 15.8.8, connected over USB.
+## Install on a device
 
-`xcrun devicectl` does not work for iOS 15 (it requires iOS 17); install and
-launch go through `ios-deploy`, which does. Device builds must go through
-build (Aqua session); running `xcodebuild` over ssh loses keychain
-access and fails with `errSecInternalComponent`.
+Configure signing for your own team in Xcode, then build and install:
+
+```sh
+xcodegen generate
+xcodebuild -project PlayTwo.xcodeproj -scheme PlayTwo \
+  -sdk iphoneos -allowProvisioningUpdates \
+  -derivedDataPath build build
+ios-deploy --bundle build/Build/Products/Debug-iphoneos/PlayTwo.app \
+  --id <your-device-udid> --justlaunch
+```
+
+`-allowProvisioningUpdates` lets Xcode refresh a development profile when it
+expires. Device builds must run in an Aqua login session so `codesign` can reach
+the login keychain; an SSH session alone fails with `errSecInternalComponent`.
+`xcrun devicectl` does not support iOS 15, so installation uses `ios-deploy`.
+
+## Using the receiver
+
+1. Launch PlayTwo on the iPhone. The screen shows the advertised name.
+2. Add the accessory in the Home app if pairing is requested, then select
+   PlayTwo as an AirPlay output from the sender.
+3. Keep the app in the foreground while the increment-3 playback path is still
+   under construction.
+
+Audible playback on a real phone is a human observation; the simulator proves
+construction and scheduling only.
+
+## Known limitations
+
+- Experimental software: pairing discovery, live transport and end-to-end audio
+  are not complete, so a sender may report that it cannot connect.
+- No multi-room grouping with the sender's own output: AP2 timing cannot be held
+  over the latency of a Bluetooth route.
+- No video is received, decoded or displayed.
+- No Apple DRM material is handled; only the public AirPlay audio path is in
+  scope, and the synthetic demo tone is explicitly not decryption.
 
 ## Layout
 
+```text
+product/  idea and approved spec
+docs/     state, stack, decisions, questions, spike notes
+backlog/  board, features, atomic tasks
+qa/       test plan, regression list, per-task verdicts
+src/      application, networking, HAP, RTSP, audio and vendored C
+test/     unit tests colocated by feature
+journal/  one log per role
 ```
-product/    requirements: idea notes, approved spec
-docs/       state, design, stack, decisions, questions, spike
-backlog/    board, features, atomic tasks
-qa/         test plan, regression list, per-task verdicts
-journal/    one log per role
-```
 
-Source directories are added by the first scaffold task, following the stack's
-conventions.
+The workspace process, gates and agent roles are described in the workspace
+`README.md` and `docs/PROCESS.md`. Architecture notes live in `docs/DESIGN.md`.
 
-## Decisions and questions
+## References and credits
 
-- Decisions with consequences: `docs/DECISIONS.md`
-- Anything waiting on the human: `docs/QUESTIONS.md`
-- Architecture and data model, once they exist: `docs/DESIGN.md`
-
-## Notes
-
-This project is built inside a shared workspace; the process, agents and
-conventions are described in the workspace `README.md` and `docs/PROCESS.md`.
-Project-specific rules for the agents belong in `AGENTS.md` next to this file.
+- `docs/SPIKE-001-airplay2.md` records the protocol feasibility work and its
+  sources.
+- The vendored FairPlay C code comes from
+  [FD-/RPiPlay](https://github.com/FD-/RPiPlay); its notices are in
+  `src/FairPlayC/`.
+- [openairplay/airplay-spec](https://github.com/openairplay/airplay-spec) is the
+  community protocol reference used throughout the implementation.
