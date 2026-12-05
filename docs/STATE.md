@@ -27,14 +27,17 @@ DEC-016); owner decision 2026-11-30: keep build loop, flag as expected.
 Owner-supplied FairPlay implementation is in `main` at `0817aad` and hands-off
 per DEC-022; no extracted keys or protected media were added.
 Provisioning profile expired 2026-11-23; rebuild with `-allowProvisioningUpdates`
-regenerates it. Public history scrubbed/pushed at `81d01e3` (DEC-014); v2
-real-sender interop remains unverified until RTSP SETUP/transport is wired.
+regenerates it. Public history scrubbed/pushed at `ae48d60` (DEC-014; after
+TASK-036/037); v2 real-sender interop remains unverified until RTSP
+SETUP/transport is wired.
 
 ## Recent
 
 - 2026-12-05 — TASK-037 PASS (QA 4/4, `PlaybackCoordinatorTests` 3/0, full
   bundle 133/0); committed as `play-two/TASK-037: coordinate reception,
   decoding, playback`. FEAT-006 not S3-ready; transport/payload gap remains.
+  Scrubbed `public-history` rebuilt and pushed `ae48d60` (128 kept/5 skipped;
+  remote = public-history; no `f1-stream-proxy` paths).
 - 2026-12-05 — TASK-036 PASS (QA 4/4, `StreamKeyTests` 3/0, full bundle
   130/0); committed as `play-two/TASK-036: expose the real FairPlay stream key`.
   FEAT-006 re-cut against the real FairPlay path; TASK-037 next.
