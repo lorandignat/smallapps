@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-12-05 · **Phase:** build (Apple TV path) · **Active feature:** none dispatched — FEAT-006 re-cut against the owner's real FairPlay implementation; FEAT-011 v2 parked for Apple Music/iTunes; FEAT-005 code/task complete; FEAT-006 TASK-036/037 approved but **not S3-dispatch-ready** (RTSP `SETUP` still 501, no RTP-payload decryption); recommend FEAT-010 (`_hap._tcp`) next per DEC-026; FEAT-003 S2a/S2b pending human observation
-· **Active task:** none — TASK-038 blocked and v2 parked; TASK-036/037 are queued behind the transport payload-crypto gaps
+· **Active task:** none — TASK-036 done (3/0, 130/0); next TASK-037 (approved)
 
 ## Features
 
@@ -73,7 +73,7 @@ FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
 | TASK-033 | FEAT-006 | Decode ALAC frames to PCM with AudioToolbox | done | 2 | PASS 2026-11-29 — qa/reports/TASK-033-review.md (3/0, 119/0)
 | TASK-034 | FEAT-006 | Buffer audio packets with underrun detection | done | 2 | PASS 2026-11-30 — qa/reports/TASK-034-review.md (3/0, 122/0)
 | TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | done | 2 | PASS 2026-11-30 — qa/reports/TASK-035-review.md (3/0, 127/0) |
-| TASK-036 | FEAT-006 | Expose the real FairPlay stream key to the audio pipeline | approved | 0 | — |
+| TASK-036 | FEAT-006 | Expose the real FairPlay stream key to the audio pipeline | done | 1 | PASS 2026-12-05 — qa/reports/TASK-036-review.md (3/0, 130/0) |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | approved | 0 | — |
 | TASK-038 | FEAT-011 | Add the v2 reply provenance notice | blocked | 2 | dev 127/0; QA re-run flaked, then Mac dropped; v2 parked (DEC-026) |
 | TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | approved | 0 | — |
@@ -175,7 +175,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 ## Counts
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 11 total; 3 approved (FEAT-005, FEAT-006, FEAT-011 — FEAT-011 parked per DEC-026), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 35 done (TASK-001..TASK-035) / 42 total; 2 approved but queued (TASK-036/037) for FEAT-006; FEAT-011 parked: 4 approved (TASK-039..042), 1 blocked (TASK-038)
+- tasks: 36 done (TASK-001..TASK-036) / 42 total; 1 approved but queued (TASK-037) for FEAT-006; FEAT-011 parked: 4 approved (TASK-039..042), 1 blocked (TASK-038)
 - blocked: 1 (TASK-038/QQ-013 — v2 parked per DEC-026; QA could not independently reproduce dev's 127/0 before the Mac dropped again; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
 
 ## Recent changes

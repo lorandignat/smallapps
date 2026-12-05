@@ -3,15 +3,15 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-11-30 · **Active project:** `play-two`
-**Mode:** build — Apple TV path first (DEC-026); FEAT-011 v2 parked; developer on deepseek, other subagents on big-pickle
+**Mode:** build — Apple TV path; TASK-036 done (130/0), next TASK-037; FEAT-011 parked; developer on deepseek, other subagents on big-pickle
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
 
 One project, in build. FEAT-003 closed at code/task level (S2a/S2b pending human
 observation). FEAT-005 code/task level done (TASK-022..028 PASS; honest FairPlay
-stubs per DEC-016). FEAT-006 building increment 3: TASK-029..034 PASS;
-TASK-035 (PCM playback) done after a clean 127/0 run, TASK-036/037 approved. R2 high-water 127/0. Owner clarified the target is Apple TV, not Apple Music: DEC-026 parks FEAT-011 v2 and puts the Apple TV `FPLY 03` path first. FEAT-006 TASK-036/037 need a PM re-cut because they assume the DEC-020 placeholder; FEAT-010 discovery and RTSP SETUP/transport are the real blockers.
+stubs per DEC-016). FEAT-006 building increment 3: TASK-029..036 PASS;
+TASK-036 (real stream-key carrier) done at 130/0, TASK-037 approved. R2 high-water 130/0. Owner clarified the target is Apple TV, not Apple Music: DEC-026 parks FEAT-011 v2 and puts the Apple TV `FPLY 03` path first. FEAT-006 TASK-036/037 need a PM re-cut because they assume the DEC-020 placeholder; FEAT-010 discovery and RTSP SETUP/transport are the real blockers.
 SPEC v1.1 approved (DEC-019): NTP/retransmit in increment 3, advertisement
 recovery + DMAP metadata in increment 4, audio-only mirroring in increment 5.
 DEC-021 accepted: ALAC decode via AudioToolbox, in-project NTP, retransmit via
@@ -32,6 +32,9 @@ real-sender interop remains unverified until RTSP SETUP/transport is wired.
 
 ## Recent
 
+- 2026-12-05 — TASK-036 PASS (QA 4/4, `StreamKeyTests` 3/0, full bundle
+  130/0); committed as `play-two/TASK-036: expose the real FairPlay stream key`.
+  FEAT-006 re-cut against the real FairPlay path; TASK-037 next.
 - 2026-11-30 — Owner chose spike-first + narrow FairPlay exception for v2.
   SPIKE-002 done with pinned upstream blob/GPL-3.0 provenance and exact file
   list; DEC-023/024 accepted. Scrubbed history pushed at `81d01e3` (119 kept,

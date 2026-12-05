@@ -2,9 +2,9 @@
 id: TASK-036
 title: Expose the real FairPlay stream key to the audio pipeline
 feature: FEAT-006
-status: approved
-attempts: 0
-owner: null
+status: done
+attempts: 1
+owner: developer
 depends_on: [TASK-028]
 estimate: small
 ---
@@ -40,17 +40,17 @@ owner-supplied RTSP call site (`DEC-022`).
 
 ## Acceptance criteria
 
-1. [ ] Given a real `PlayFairSession` that has completed `setup(request:)` and
+1. [x] Given a real `PlayFairSession` that has completed `setup(request:)` and
        `handshake(request:)`, when its `decrypt(input:)` returns 16 bytes and
        those bytes are wrapped with `StreamKey`, then the wrapped key has
        exactly 16 bytes equal to the decrypt output.
-2. [ ] Given 0, 15 or 17 bytes, when `StreamKey` is constructed, then it throws
+2. [x] Given 0, 15 or 17 bytes, when `StreamKey` is constructed, then it throws
        `StreamKey.Error.invalidLength(expected: 16, actual:)` and stores no key
        bytes.
-3. [ ] Given the two files in scope, when searched, then neither references
+3. [x] Given the two files in scope, when searched, then neither references
        `FairPlay.placeholderAudio` as a key source; the placeholder stays only
        in the demo helper (`grep` shows no match in `StreamKey` or its tests).
-4. [ ] `StreamKeyTests` passes: `Test Suite 'StreamKeyTests' passed` and
+4. [x] `StreamKeyTests` passes: `Test Suite 'StreamKeyTests' passed` and
        `Executed 3 tests, with 0 failures` — covering the three cases above.
 
 ## Verification commands
@@ -70,18 +70,18 @@ grep -n "placeholderAudio" play-two/src/Audio/StreamKey.swift play-two/test/Stre
 
 ## Definition of done
 
-- [ ] All criteria have evidence in `qa/reports/TASK-036-review.md`
-- [ ] `qa` verdict is `PASS`
-- [ ] Only files listed above changed
-- [ ] Regression list still passes: `R2` count ≥ 127 (the high-water mark after
+- [x] All criteria have evidence in `qa/reports/TASK-036-review.md`
+- [x] `qa` verdict is `PASS`
+- [x] Only files listed above changed
+- [x] Regression list still passes: `R2` count ≥ 127 (the high-water mark after
       TASK-035; expect 130 after this task; QA/BA update `qa/REGRESSION.md`)
-- [ ] One commit `play-two/TASK-036: expose the real FairPlay stream key` exists
+- [x] One commit `play-two/TASK-036: expose the real FairPlay stream key` exists
 
 ## Rework log
 
 | Attempt | Date | Tester findings | Outcome |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 1 | 2026-12-05 | `qa/reports/TASK-036-review.md`: 4/4 PASS, `StreamKeyTests` 3/0, full bundle 130/0, no findings | PASS → done |
 
 ## Notes
 
