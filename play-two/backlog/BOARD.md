@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-12-05 · **Phase:** build (Apple TV path) · **Active feature:** Apple TV `FPLY 03` path (DEC-026); FEAT-011 v2 parked for Apple Music/iTunes; FEAT-005 code/task complete; FEAT-006 needs re-cut against the owner's real FairPlay implementation; FEAT-010 (HAP discovery) and RTSP SETUP/transport are the blockers; FEAT-003 S2a/S2b pending human observation
-· **Active task:** TASK-038 retry finishing, then parked with FEAT-011; next is a PM re-cut of FEAT-006/transport plan
+· **Active task:** none — TASK-038 blocked and v2 parked; next is a PM re-cut of FEAT-006 for the Apple TV path
 
 ## Features
 
@@ -75,7 +75,7 @@ FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
 | TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | done | 2 | PASS 2026-11-30 — qa/reports/TASK-035-review.md (3/0, 127/0) |
 | TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | approved | 0 | — |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | approved | 0 | — |
-| TASK-038 | FEAT-011 | Add the v2 reply provenance notice | in-progress | 2 | retry after QQ-013 (2026-12-05); Mac bridge retest, then QA |
+| TASK-038 | FEAT-011 | Add the v2 reply provenance notice | blocked | 2 | dev 127/0; QA re-run flaked, then Mac dropped; v2 parked (DEC-026) |
 | TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | approved | 0 | — |
 | TASK-040 | FEAT-011 | Echo the request version in the phase-2 reply header | approved | 0 | — |
 | TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | approved | 0 | — |
@@ -166,7 +166,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 11 total; 3 approved (FEAT-005, FEAT-006, FEAT-011), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
 - tasks: 35 done (TASK-001..TASK-035) / 42 total; 2 approved but queued (TASK-036/037) for FEAT-006, 5 approved (TASK-038..042) for FEAT-011
-- blocked: 1 (TASK-038/QQ-013 — Mac SSH to <build-host>:22 down; criteria 1-3 PASS, criterion 4 needs a suite run; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
+- blocked: 1 (TASK-038/QQ-013 — v2 parked; QA could not independently reproduce dev's 127/0 before the Mac dropped again; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
 
 ## Recent changes
 

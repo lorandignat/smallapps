@@ -2,10 +2,10 @@
 id: TASK-038
 title: Add the v2 reply provenance notice
 feature: FEAT-011
-status: in-progress
+status: blocked
 attempts: 2
 owner: developer
-blocked_reason: "QQ-013 — Mac SSH unreachable; criterion 4 / R2 suite evidence missing"
+blocked_reason: "QQ-013 — Mac SSH dropped; one dev run 127/0 but QA could not independently reproduce; v2 parked by DEC-026"
 depends_on: []
 estimate: small
 ---
