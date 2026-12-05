@@ -3,7 +3,7 @@
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
 **Updated:** 2026-11-30 · **Phase:** build (increment 3) · **Active feature:** FEAT-006 (approved)
-**Active task:** none — TASK-038 blocked (QQ-013, Mac SSH down); FEAT-011 loop paused
+**Active task:** TASK-038 (FEAT-011, in-progress, attempt 2) — retry after QQ-013
 
 ## Status
 

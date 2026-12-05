@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-11-30 · **Phase:** build (FEAT-011) · **Active feature:** FEAT-011 fp-setup v2 approved (G2/G3 2026-11-30; TASK-038..042 next per DEC-025); FEAT-005 code/task level complete; FEAT-006 TASK-036/037 approved but queued; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s; FEAT-004, FEAT-007..010 proposed
-· **Active task:** none — TASK-038 blocked (QQ-013: Mac SSH down); FEAT-011 loop paused
+· **Active task:** TASK-038 (FEAT-011, in-progress, attempt 2) — v2 provenance notice; Mac bridge retest
 
 ## Features
 
@@ -75,7 +75,7 @@ FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
 | TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | done | 2 | PASS 2026-11-30 — qa/reports/TASK-035-review.md (3/0, 127/0) |
 | TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | approved | 0 | — |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | approved | 0 | — |
-| TASK-038 | FEAT-011 | Add the v2 reply provenance notice | blocked | 1 | QA BLOCKED — Mac SSH down (QQ-013); criteria 1-3 PASS, criterion 4 unverified |
+| TASK-038 | FEAT-011 | Add the v2 reply provenance notice | in-progress | 2 | retry after QQ-013 (2026-12-05); Mac bridge retest, then QA |
 | TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | approved | 0 | — |
 | TASK-040 | FEAT-011 | Echo the request version in the phase-2 reply header | approved | 0 | — |
 | TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | approved | 0 | — |

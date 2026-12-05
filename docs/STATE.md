@@ -3,7 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-11-30 · **Active project:** `play-two`
-**Mode:** build paused — TASK-038 BLOCKED on Mac SSH (QQ-013); FEAT-006 TASK-036/037 queued per DEC-025
+**Mode:** build — TASK-038 retry attempt 2 (QQ-013); developer on deepseek, other subagents on big-pickle
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
