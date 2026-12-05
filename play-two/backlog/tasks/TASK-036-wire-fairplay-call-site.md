@@ -1,53 +1,57 @@
 ---
 id: TASK-036
-title: Wire the FairPlay call site into the audio pipeline
+title: Expose the real FairPlay stream key to the audio pipeline
 feature: FEAT-006
 status: approved
 attempts: 0
 owner: null
-depends_on: [TASK-027, TASK-028, TASK-029]
+depends_on: [TASK-028]
 estimate: small
 ---
 
-# TASK-036 — Wire the FairPlay call site into the audio pipeline
+# TASK-036 — Expose the real FairPlay stream key to the audio pipeline
 
 ## Goal
 
-Call the FairPlay boundary at the point where the stream key is needed, fall
-back to the DEC-020 placeholder audio when it returns `.notImplemented`, and
-expose whether the placeholder was used, so the pipeline produces audible
-output while the real implementation is outstanding.
+Give the audio pipeline a typed 16-byte stream key produced by the
+owner-supplied real FairPlay v3 session (`PlayFairSession`, `FPLY 03`), so the
+pipeline has a real key input and no longer treats the `DEC-020` placeholder as
+its audio source. This task defines the key boundary only; it does not edit the
+owner-supplied RTSP call site (`DEC-022`).
 
 ## Context for the developer
 
-- Where it lives: `src/Audio/FairPlayAudioSource.swift` (new),
-  `test/FairPlayAudioSourceTests.swift` (new).
-- Interfaces it may touch: `FairPlay` from TASK-027/TASK-028,
-  `FairPlaySetup` from TASK-026, `StreamTransport` from TASK-029,
-  `Foundation`.
+- Where it lives: `src/Audio/StreamKey.swift` (new),
+  `test/StreamKeyTests.swift` (new).
+- Interfaces it may touch: `PlayFairSession` / `FairPlay.Session`
+  (`setup(request:)`, `handshake(request:)`, `decrypt(input:)`), `Foundation`.
 - Files in scope (2): the two above.
-- Explicitly **do not** touch: `project.yml`, `src/Net/`, `src/HAP/`,
-  `src/AirPlay/`, `src/Diagnostics/`, `src/RTSP/FairPlay.swift`,
-  `src/RTSP/FairPlaySetup.swift`, `src/PlayTwoApp.swift`,
-  `src/ContentView.swift`, `docs/`, `qa/`, journals other than
-  `journal/<role>.md`, `scripts/`, `.opencode/`.
-- The honest stubs from DEC-016 stay unchanged; this task calls them and
-  handles `.notImplemented` via the DEC-020 placeholder. No fake crypto.
+- Explicitly **do not** touch: `project.yml`, `src/RTSP/` (including
+  `FairPlay.swift`, `PlayFairSession.swift`, `RTSPRouter.swift`,
+  `FairPlaySetup.swift`), `src/Net/`, `src/HAP/`, `src/AirPlay/`,
+  `src/Diagnostics/`, `src/PlayTwoApp.swift`, `src/ContentView.swift`, `docs/`,
+  `qa/`, journals other than `journal/<role>.md`, `scripts/`, `.opencode/`.
+- The real implementation is owner-supplied and hands-off (`DEC-022`). Tests use
+  the real `PlayFairSession` with synthetic 16/164/72-byte request bytes; no
+  real DRM material, no fake crypto, no network.
+- `FairPlay.placeholderAudio` is a `DEC-020` demo helper and must not be used as
+  a key source. The honest stub errors from `DEC-016` are gone from this path;
+  the real session is the source.
 
 ## Acceptance criteria
 
-1. [ ] Given a valid `FairPlaySetup`, when `FairPlayAudioSource.audioBytes(for:)`
-       runs, then it calls `FairPlay.decryptStreamKey(encryptedKey:keyTable:)`
-       which throws `FairPlay.Error.notImplemented`, and returns the bytes from
-       `FairPlay.placeholderAudio(for:)` (non-empty) without throwing.
-2. [ ] Given the placeholder path is taken, when the call completes, then
-       `usedPlaceholder == true` and no key bytes are stored or returned.
-3. [ ] Given `FairPlay.decryptStreamKey` is invoked, when it throws
-       `.notImplemented`, then no partial key is retained
-       (`resolvedKey == nil`).
-4. [ ] `FairPlayAudioSourceTests` passes: `Test Suite 'FairPlayAudioSourceTests'
-       passed` and `Executed 3 tests, with 0 failures` — covering the three
-       cases above.
+1. [ ] Given a real `PlayFairSession` that has completed `setup(request:)` and
+       `handshake(request:)`, when its `decrypt(input:)` returns 16 bytes and
+       those bytes are wrapped with `StreamKey`, then the wrapped key has
+       exactly 16 bytes equal to the decrypt output.
+2. [ ] Given 0, 15 or 17 bytes, when `StreamKey` is constructed, then it throws
+       `StreamKey.Error.invalidLength(expected: 16, actual:)` and stores no key
+       bytes.
+3. [ ] Given the two files in scope, when searched, then neither references
+       `FairPlay.placeholderAudio` as a key source; the placeholder stays only
+       in the demo helper (`grep` shows no match in `StreamKey` or its tests).
+4. [ ] `StreamKeyTests` passes: `Test Suite 'StreamKeyTests' passed` and
+       `Executed 3 tests, with 0 failures` — covering the three cases above.
 
 ## Verification commands
 
@@ -59,8 +63,9 @@ ls play-two/src/Audio play-two/test
 rsync -a <project> <build-host>:<build-dir>/
 xcodegen generate
 xcodebuild test -scheme PlayTwo -destination 'platform=iOS Simulator,name=iPhone 14,OS=16.2' | tee /tmp/opencode/task-036-test.log
-grep -E "Test Suite 'FairPlayAudioSourceTests' (passed|failed)" /tmp/opencode/task-036-test.log
+grep -E "Test Suite 'StreamKeyTests' (passed|failed)" /tmp/opencode/task-036-test.log
 grep -E "Executed [0-9]+ tests?, with 0 failures" /tmp/opencode/task-036-test.log | tail -1
+grep -n "placeholderAudio" play-two/src/Audio/StreamKey.swift play-two/test/StreamKeyTests.swift || echo "no placeholder in StreamKey path"
 ```
 
 ## Definition of done
@@ -68,10 +73,9 @@ grep -E "Executed [0-9]+ tests?, with 0 failures" /tmp/opencode/task-036-test.lo
 - [ ] All criteria have evidence in `qa/reports/TASK-036-review.md`
 - [ ] `qa` verdict is `PASS`
 - [ ] Only files listed above changed
-- [ ] Regression list still passes: `R2` count ≥ 119 (expect ≈ 119 after the
-      run; QA/BA update `qa/REGRESSION.md`)
-- [ ] One commit `play-two/TASK-036: wire the FairPlay call site into the
-      audio pipeline` exists
+- [ ] Regression list still passes: `R2` count ≥ 127 (the high-water mark after
+      TASK-035; expect 130 after this task; QA/BA update `qa/REGRESSION.md`)
+- [ ] One commit `play-two/TASK-036: expose the real FairPlay stream key` exists
 
 ## Rework log
 
@@ -81,10 +85,15 @@ grep -E "Executed [0-9]+ tests?, with 0 failures" /tmp/opencode/task-036-test.lo
 
 ## Notes
 
-- The key table is injected (DEC-015); do not load it from a file or bundle.
-  Tests use a synthetic non-empty `Data` and never a real DRM table.
-- Log the milestone as `FairPlay key decrypted` only when a real key is
-  obtained; while the stub is in place, log `FairPlay placeholder audio
-  (DEC-020)` instead. Do not log key bytes.
-- When the real FairPlay implementation lands, this task's call site is the
-  single place that changes; the rest of the pipeline is unaffected.
+- `RTSPRouter.handleFairPlaySetup` currently calls the real
+  `session.decrypt(input:)`, discards the 16-byte result, and answers `501`.
+  `DEC-022` makes that call site hands-off, so extracting the key from it is a
+  separate transport task and a blocker for `S3`; this task only defines the
+  pipeline input that task will feed.
+- Do not log key bytes. The key is an opaque 16-byte value; the test prints
+  counts, not contents.
+- `StreamKey` performs no encryption or decryption. It is the validated key
+  carrier that the payload-decryption task will consume.
+- The synthetic decrypt input is `Data(count: 72)`; the real session returns a
+  16-byte output for it, as `FairPlayTests.testDecryptRequiresHandshakeAndUsesCImplementation`
+  already establishes. No DRM table is involved.

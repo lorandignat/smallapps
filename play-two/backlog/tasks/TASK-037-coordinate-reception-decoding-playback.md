@@ -13,34 +13,48 @@ estimate: small
 
 ## Goal
 
-Wire the RTP receiver, jitter buffer, ALAC decoder, audio output, NTP timing,
-retransmit requests and the FairPlay call site into one coordinator that drives
-buffered playback for a stream.
+Wire the existing RTP receiver, jitter buffer, ALAC decoder and audio output into
+one coordinator that turns each received packet into scheduled PCM using the
+injected 16-byte `StreamKey`, and requests retransmission when a sequence gap is
+detected.
 
 ## Context for the developer
 
 - Where it lives: `src/Audio/PlaybackCoordinator.swift` (new),
   `test/PlaybackCoordinatorTests.swift` (new).
-- Interfaces it may touch: components from TASK-030..TASK-036; `EventLog` for
-  milestones if available; `Foundation`.
+- Interfaces it may touch: `RTPReceiver`, `RTPPacket`, `AudioBuffer`,
+  `ALACDecoder`, `AudioOutput`, `RetransmitRequest`, `NTPTiming`, `StreamKey`,
+  `EventLog`; `Foundation`.
 - Files in scope (2): the two above.
-- Explicitly **do not** touch: `project.yml`, `src/Net/ReceiverListener.swift`,
-  `src/HAP/`, `src/AirPlay/`, `src/RTSP/FairPlay.swift`, `src/PlayTwoApp.swift`,
-  `src/ContentView.swift`, `docs/`, `qa/`, journals other than
-  `journal/<role>.md`, `scripts/`, `.opencode/`.
-- The 10-minute end-to-end listen is the feature demo, not this task; this task
-  wires the pieces and proves the wiring with injected fakes.
+- Explicitly **do not** touch: `project.yml`, `src/RTSP/` (including
+  `FairPlay.swift`, `PlayFairSession.swift`, `RTSPRouter.swift`,
+  `FairPlaySetup.swift`), `src/Net/ReceiverListener.swift`, `src/HAP/`,
+  `src/AirPlay/`, `src/PlayTwoApp.swift`, `src/ContentView.swift`, `docs/`,
+  `qa/`, journals other than `journal/<role>.md`, `scripts/`, `.opencode/`.
+- Dependency injection: the receiver, buffer, decoder, output, retransmit sink
+  and payload-decryption seam are supplied at `init`. No socket or CoreAudio
+  engine is constructed in `init` or in tests.
+- The payload-decryption seam is `(Data, StreamKey) -> Data`. It exists because
+  the real RTP payload decryption is not cut yet (see Notes); the tests pass a
+  fixture seam that returns the committed ALAC frame. No fake crypto ships in
+  production.
+- The 10-minute end-to-end listen is the feature demo (`S3`), not this task.
 
 ## Acceptance criteria
 
-1. [ ] Given a coordinator constructed with its dependencies, when `start()` is
-       called, then `state == .running` and no component is left unstarted.
-2. [ ] Given a received RTP packet delivered via `handlePacket(_:)`, when the
-       coordinator processes it, then the packet is enqueued in the audio buffer
-       (buffer depth increases by one).
-3. [ ] Given a gap in the sequence numbers within the buffer window, when the
-       coordinator detects it, then it emits at least one retransmit request
-       (`retransmitCount > 0`).
+1. [ ] Given a coordinator with injected fakes, when `start()` is called, then
+       `state == .running` and both the receiver and the output are started; when
+       `stop()` is called, then `state == .idle` and both are stopped.
+2. [ ] Given an `RTPPacket` whose payload the injected seam maps to the
+       committed ALAC fixture, when `handlePacket(_:)` runs, then the packet is
+       enqueued in `AudioBuffer`, decoded with `ALACDecoder.decode`, and the
+       resulting PCM is scheduled on `AudioOutput` (`scheduledPCM.count == 1`);
+       the seam received the coordinator's `StreamKey`.
+3. [ ] Given a forward sequence gap (one missing sequence number) when the
+       coordinator processes the next packet, then exactly one
+       `RetransmitRequest.make(missingSequence:)` is emitted for the missing
+       sequence (`retransmitRequests.count == 1`), and the received packet is
+       still delivered to the buffer.
 4. [ ] `PlaybackCoordinatorTests` passes: `Test Suite 'PlaybackCoordinatorTests'
        passed` and `Executed 3 tests, with 0 failures` — covering the three
        cases above.
@@ -64,8 +78,8 @@ grep -E "Executed [0-9]+ tests?, with 0 failures" /tmp/opencode/task-037-test.lo
 - [ ] All criteria have evidence in `qa/reports/TASK-037-review.md`
 - [ ] `qa` verdict is `PASS`
 - [ ] Only files listed above changed
-- [ ] Regression list still passes: `R2` count ≥ 122 (expect ≈ 122 after the
-      run; QA/BA update `qa/REGRESSION.md`)
+- [ ] Regression list still passes: `R2` count ≥ 127 (the high-water mark after
+      TASK-035; expect 130 after this task; QA/BA update `qa/REGRESSION.md`)
 - [ ] One commit `play-two/TASK-037: coordinate reception, decoding, playback`
       exists
 
@@ -77,11 +91,17 @@ grep -E "Executed [0-9]+ tests?, with 0 failures" /tmp/opencode/task-037-test.lo
 
 ## Notes
 
-- Use dependency injection for the components so the coordinator is testable
-  with fakes; do not construct concrete sockets in `init`.
-- Log the milestones named in FEAT-006 (`RTSP SETUP` ports bound, NTP timing
-  established, retransmit issued, decode failure, underrun, output route
-  change) through `EventLog` when available; the count-based criteria above are
-  the testable contract.
-- The human's 10-minute observation (S3) is not this task's criterion; it is
-  the feature demo verified on the iPhone 6s.
+- **Not S3-ready, by design.** The production payload decryptor does not exist
+  yet: FEAT-006 has no task that decrypts RTP payloads, the FairPlay-derived
+  key is discarded by the hands-off `RTSPRouter` (`DEC-022`), and RTSP `SETUP`
+  still answers `501`. This task proves the coordinator contract with an
+  injected seam; it does not claim audible playback.
+- Keep the coordinator testable: inject `RTPReceiver` as a packet source (set
+  `onPacket`), an `AudioBuffer`, a decode closure defaulting to
+  `ALACDecoder.decode`, an `AudioOutput`, and a retransmit sink. Do not open a
+  socket or construct `AVAudioEngine` in tests.
+- Log the milestones named in FEAT-006 (`NTP timing established`, `retransmit
+  issued`, `decode failure`, `underrun`, `output route change`) through
+  `EventLog` when available; the counts above are the testable contract.
+- The human's 10-minute observation (`S3`) is the feature demo, not this task's
+  criterion.

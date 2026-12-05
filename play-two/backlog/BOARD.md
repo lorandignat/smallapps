@@ -3,8 +3,8 @@
 Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
-**Updated:** 2026-12-05 · **Phase:** build (Apple TV path) · **Active feature:** Apple TV `FPLY 03` path (DEC-026); FEAT-011 v2 parked for Apple Music/iTunes; FEAT-005 code/task complete; FEAT-006 needs re-cut against the owner's real FairPlay implementation; FEAT-010 (HAP discovery) and RTSP SETUP/transport are the blockers; FEAT-003 S2a/S2b pending human observation
-· **Active task:** none — TASK-038 blocked and v2 parked; next is a PM re-cut of FEAT-006 for the Apple TV path
+**Updated:** 2026-12-05 · **Phase:** build (Apple TV path) · **Active feature:** none dispatched — FEAT-006 re-cut against the owner's real FairPlay implementation; FEAT-011 v2 parked for Apple Music/iTunes; FEAT-005 code/task complete; FEAT-006 TASK-036/037 approved but **not S3-dispatch-ready** (RTSP `SETUP` still 501, no RTP-payload decryption); recommend FEAT-010 (`_hap._tcp`) next per DEC-026; FEAT-003 S2a/S2b pending human observation
+· **Active task:** none — TASK-038 blocked and v2 parked; TASK-036/037 are queued behind the transport payload-crypto gaps
 
 ## Features
 
@@ -67,13 +67,13 @@ FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
 | TASK-027 | FEAT-005 | Generate Apple-Response from a challenge and test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-027-review.md (96/0) |
 | TASK-028 | FEAT-005 | Decrypt the stream key with FairPlay v3 and a test key table | done | 1 | PASS 2026-11-29 — qa/reports/TASK-028-review.md (7/0) |
 | TASK-029 | FEAT-006 | Parse RTSP SETUP transport ports | done | 1 | PASS 2026-11-29 (unit 3/0; full bundle flaky — Mac sleep) |
-| TASK-030 | FEAT-006 | Derive playback timing from NTP packets | proposed | 0 | — |
+| TASK-030 | FEAT-006 | Derive playback timing from NTP packets | done | 1 | PASS 2026-11-29 — qa/reports/TASK-030-review.md (3/0, 109/0) |
 | TASK-031 | FEAT-006 | Receive RTP audio packets | done | 1 | PASS 2026-11-29 — qa/reports/TASK-031-review.md (4/0)
 | TASK-032 | FEAT-006 | Build retransmit requests for missing packets | done | 1 | PASS 2026-11-29 — qa/reports/TASK-032-review.md (3/0)
 | TASK-033 | FEAT-006 | Decode ALAC frames to PCM with AudioToolbox | done | 2 | PASS 2026-11-29 — qa/reports/TASK-033-review.md (3/0, 119/0)
 | TASK-034 | FEAT-006 | Buffer audio packets with underrun detection | done | 2 | PASS 2026-11-30 — qa/reports/TASK-034-review.md (3/0, 122/0)
 | TASK-035 | FEAT-006 | Play PCM buffers through the phone speaker | done | 2 | PASS 2026-11-30 — qa/reports/TASK-035-review.md (3/0, 127/0) |
-| TASK-036 | FEAT-006 | Wire the FairPlay call site into the audio pipeline | approved | 0 | — |
+| TASK-036 | FEAT-006 | Expose the real FairPlay stream key to the audio pipeline | approved | 0 | — |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | approved | 0 | — |
 | TASK-038 | FEAT-011 | Add the v2 reply provenance notice | blocked | 2 | dev 127/0; QA re-run flaked, then Mac dropped; v2 parked (DEC-026) |
 | TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | approved | 0 | — |
@@ -102,15 +102,17 @@ approved in the backlog but **MUST NOT** be moved to `in-progress` until
 TASK-025's FairPlay key-table DEC is recorded and any required human approval
 is present. G2/G3 approved 2026-11-22 (BA); TASK-022 is next.
 
-Dependency order for FEAT-006 (proposed, G3 pending): 029 → (030, 031) →
-(032, 034) → 035; 033 independent; 036 depends on 027/028/029; 037 integrates
-030–036. 030 and 031 can run in parallel after 029; 032 needs 031; 034 needs
-031; 035 needs 033+034; 036 needs the FEAT-005 FairPlay boundary (027/028)
-and 029; 037 runs last. All tasks are `proposed` and must not start until BA
-approves G2/G3. FEAT-005 is code/task level complete but FairPlay remains an
-honest stub (DEC-016) returning `.notImplemented`, with a DEC-020 placeholder
-audio (synthetic sine tone) used for audible demos; FEAT-006 builds on that
-stub boundary.
+Dependency order for FEAT-006 (approved, G2/G3 2026-11-29; TASK-036/037 re-cut
+2026-12-05): 029 → 030 → 031 → (032, 034) → 035 → 036 → 037. 030 and 031 ran
+after 029; 032 needs 031; 034 needs 031; 035 needs 033+034; 036 depends on the
+FEAT-005 FairPlay boundary (028); 037 integrates 030–036 and runs last.
+TASK-029..035 are `done` with QA `PASS`; R2 high-water is **127** after
+TASK-035. TASK-036 exposes the 16-byte key from the owner-supplied real
+`PlayFairSession` (`FPLY 03`, `DEC-022`); TASK-037 injects it into the
+coordinator. The DEC-020 placeholder is a demo helper only, not this feature's
+path. TASK-036/037 are `approved` but not startable for `S3`: RTSP `SETUP` still
+answers `501`, the key is discarded at the hands-off `RTSPRouter` call site
+(`DEC-022`), and no task decrypts RTP payloads (see Blockers).
 
 Dependency order for FEAT-011 (approved, G2/G3 2026-11-30): 038 → 039 → 040 →
 041 → 042. 038 records provenance before any upstream bytes are copied; 039
@@ -122,6 +124,14 @@ G2/G3; TASK-036/037 stay `approved` and untouched by this breakdown.
 
 ## Blockers
 
+- **FEAT-006 is not `S3`-dispatch-ready (2026-12-05).** `RTSPRouter.handleFairPlaySetup`
+  decrypts the key and answers `501 Not Implemented`; there is no RTSP `SETUP`
+  200 / transport binding. The 16-byte key is discarded at that call site, which
+  `DEC-022` makes hands-off, and no task decrypts RTP payloads with it. The
+  payload-crypto algorithm is also unresolved (AirPlay 2 media is commonly
+  ChaCha20-Poly1305 keyed by a `SETUP` `shk`, not the FairPlay AES key). TASK-036/
+  037 may be built in isolation but cannot deliver audible `S3` until these are
+  cut and the algorithm is recorded.
 - **Scripted launch works again.** Xcode 27 ships no iOS 15 developer disk image,
   so `ios-deploy --justlaunch` refused until a 15.7 image was placed in the
   user's `DeviceSupport` directory; it now launches and reports `success`.
@@ -164,11 +174,24 @@ G4. `Attempts` counts developer launches; three means escalate.
 
 ## Counts
 
-- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 11 total; 3 approved (FEAT-005, FEAT-006, FEAT-011), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 35 done (TASK-001..TASK-035) / 42 total; 2 approved but queued (TASK-036/037) for FEAT-006, 5 approved (TASK-038..042) for FEAT-011
-- blocked: 1 (TASK-038/QQ-013 — v2 parked; QA could not independently reproduce dev's 127/0 before the Mac dropped again; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
+- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 11 total; 3 approved (FEAT-005, FEAT-006, FEAT-011 — FEAT-011 parked per DEC-026), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
+- tasks: 35 done (TASK-001..TASK-035) / 42 total; 2 approved but queued (TASK-036/037) for FEAT-006; FEAT-011 parked: 4 approved (TASK-039..042), 1 blocked (TASK-038)
+- blocked: 1 (TASK-038/QQ-013 — v2 parked per DEC-026; QA could not independently reproduce dev's 127/0 before the Mac dropped again; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
 
 ## Recent changes
+
+- 2026-12-05 — FEAT-006 re-cut against the owner's real FairPlay
+  (`DEC-022`/`DEC-026`): TASK-036 rewritten from the DEC-020 placeholder/DEC-016
+  stub to expose the real `PlayFairSession` 16-byte `StreamKey` (no RTSP edit;
+  the call site is hands-off); TASK-037 rewritten to inject that key and wire
+  `RTPReceiver` → `AudioBuffer` → `ALACDecoder` → `AudioOutput` with a
+  payload-decrypt seam and gap retransmit. Both stay `approved`, `small`.
+  FEAT-006 task table synced (029–035 done, 036/037 approved; TASK-030 corrected
+  to done) and R2 high-water recorded as **127**. FEAT-006 is **not**
+  `S3`-dispatch-ready (RTSP `SETUP` 501, key discarded at the `DEC-022` call
+  site, no RTP-payload decryption, payload crypto unresolved); recommend
+  FEAT-010 `_hap._tcp` next. Counts unchanged (35 done / 42 total); TASK-038
+  stays blocked, FEAT-011 parked.
 
 - 2026-11-30 — PM stand-in breakdown of `SPIKE-002`/`DEC-024`: added FEAT-011
   (FairPlay `fp-setup` v2 for Apple Music / iTunes RAOP senders), `proposed`,

@@ -2,7 +2,7 @@
 id: FEAT-006
 title: Buffered ALAC playback on the phone speaker
 status: approved
-slice: With the AES key from FEAT-005, a real Apple TV stream is NTP-timed, buffered, ALAC-decoded and heard on the phone's own speaker for ten minutes without dropping, recovering from brief packet loss.
+slice: With the 16-byte key from the owner-supplied real FairPlay v3 session (FPLY 03, DEC-022), a real Apple TV stream is NTP-timed, buffered, ALAC-decoded and heard on the phone's own speaker for ten minutes without dropping, recovering from brief packet loss.
 spec_ref: product/SPEC.md#4-scope-v1
 depends_on: [FEAT-005]
 ---
@@ -25,11 +25,15 @@ timing and UDP audio with retransmit recovery belong to FEAT-006, not to a
 later increment, and `S3` now reads "without dropping" against that retransmit
 path. Trace: SPEC §4 increment 3, §6 `S3`, SPEC v1.1 change note, `DEC-019`.
 It depends on `FEAT-005`: there is nothing to buffer or decode until the RTSP
-exchange has yielded the AES stream key.
+exchange has yielded the stream key. The key now comes from the owner-supplied
+real FairPlay v3 implementation (`PlayFairSession`, `FPLY 03`), which `DEC-022`
+makes hands-off; the `DEC-020` placeholder is a demo helper only, not this
+feature's source.
 
-**Not broken down in this job.** `DEC-002` breaks down one feature at a time;
-FEAT-005 is the first feature of this increment, so this file stays at feature
-level until FEAT-005 closes (G2/G3 for this feature comes later).
+FEAT-006 is broken down (TASK-029..037). TASK-036/037 were re-cut on 2026-12-05
+against the real FairPlay implementation; the feature is **not** dispatch-ready
+for `S3` until the RTSP `SETUP`/transport and RTP-payload decryption gaps are
+cut (see Tasks).
 
 ## User value
 
@@ -41,8 +45,9 @@ the next increment (`DEC-002`, SPEC §7).
 
 ## In scope
 
-- [ ] Consume the decrypted stream from `FEAT-005` into a bounded audio buffer
-       that tolerates packet jitter (SPEC §4, "buffered audio").
+- [ ] Consume the 16-byte stream key from the owner-supplied real FairPlay v3
+       session to decrypt the received audio into a bounded buffer that tolerates
+       packet jitter (SPEC §4, "buffered audio"; `DEC-022`).
 - [ ] Derive the stream's playback clock from the sender's NTP timing packets,
        so playback follows the sender's own timeline rather than a local clock
        (SPEC §4 increment 3, "NTP timing"; SPEC v1.1, `DEC-019`; SPEC §6 `S3`
@@ -66,7 +71,9 @@ the next increment (`DEC-002`, SPEC §7).
 
 ## Out of scope
 
-- RTSP setup, FairPlay v3 and key decryption — `FEAT-005`.
+- RTSP `SETUP` 200 / transport binding and the FairPlay `/fp-setup` exchange —
+  `FEAT-005` plus the transport gap named in Tasks. The real FairPlay session
+  itself is in-tree and hands-off (`DEC-022`).
 - Routing to the paired Bluetooth speaker and keeping the receiver alive with
   the screen off or the app backgrounded — increment 4 (`DEC-002`, `S4`).
 - Home app volume/playback control — non-goal (SPEC §5).
@@ -96,7 +103,7 @@ the next increment (`DEC-002`, SPEC §7).
       sender and their RTP timestamps, when the playback clock is derived on
       `platform=iOS Simulator,name=iPhone 14,OS=16.2`, then the estimated
       playback instant for each fixture timestamp matches its expected value
-      within the tolerance pinned at G3, with 0 failures.
+      within 1 ms (pinned by TASK-030), with 0 failures.
 - [ ] **Retransmit (automated).** Given a fixture with a missing audio packet
       inside the buffer window, when the receiver requests retransmission and
       the resent packet arrives, then the gap is filled and no underrun is
@@ -106,11 +113,21 @@ the next increment (`DEC-002`, SPEC §7).
       the decoder runs on `platform=iOS Simulator,name=iPhone 14,OS=16.2`, then
       the output bytes equal the expected PCM, with 0 failures, and a corrupted
       frame produces a logged failure rather than partial audio.
-- [ ] **Buffer (automated).** Given a fixture that introduces a delay within
-      the buffer depth agreed at G3, when the consumer reads it, then no
-      underrun is recorded; a gap beyond that depth produces a logged underrun.
-- [ ] **Regression (automated).** `R2` is ≥ the high-water mark set by
-      `FEAT-005`, and the `FEAT-005` RTSP/FairPlay checks still pass.
+- [ ] **Buffer (automated).** Given a fixture that introduces a delay within the
+      pinned buffer depth (`AudioBuffer.defaultDepth = 8`, TASK-034), when the
+      consumer reads it, then no underrun is recorded; a gap beyond that depth
+      produces a logged underrun.
+- [ ] **FairPlay key (automated).** Given a real `PlayFairSession` after setup and
+      handshake, when its 16-byte `decrypt(input:)` output is wrapped as
+      `StreamKey`, then the key is exactly 16 bytes and no placeholder audio is
+      used as a key source; `StreamKeyTests` 3/0.
+- [ ] **Coordinator (automated).** Given a received packet and the injected
+      `StreamKey` seam, when the coordinator runs on `platform=iOS
+      Simulator,name=iPhone 14,OS=16.2`, then ALAC PCM is scheduled on the
+      output and a sequence gap emits exactly one retransmit request;
+      `PlaybackCoordinatorTests` 3/0.
+- [ ] **Regression (automated).** `R2` is ≥ **127**, the high-water mark after
+      TASK-035, and the FEAT-005 RTSP/FairPlay checks still pass.
 - [ ] **No new dependencies.** `grep -c 'packages:' play-two/project.yml` →
       `0` unless a `DEC-###` explicitly allows an audio-decode dependency.
 - [ ] Every task in this feature is `done` with a `qa` verdict of `PASS`.
@@ -119,29 +136,49 @@ the next increment (`DEC-002`, SPEC §7).
 
 Dependency order, one at a time. Only this feature is broken down; FEAT-007,
 FEAT-008 and FEAT-009 stay at feature level until their turn (`DEC-002`).
-TASK-029 parses the stream transport; TASK-030/TASK-031 can run in parallel;
-TASK-032 depends on TASK-031; TASK-033 is independent; TASK-034 depends on
-TASK-031; TASK-035 depends on TASK-033+TASK-034; TASK-036 depends on
-TASK-027/TASK-028/TASK-029; TASK-037 integrates TASK-030..TASK-036. R2
-high-water is **96** after TASK-028 (`qa/REGRESSION.md` R2). FEAT-005 is code/task
-level complete but its FairPlay layer is an honest stub (DEC-016) returning
-`.notImplemented`, with a DEC-020 placeholder audio (synthetic sine tone) for
-audible demos; FEAT-006 builds on that stub boundary and uses the placeholder
-for audible output until the real implementation lands.
+
+TASK-029 parses the RTSP `SETUP` transport ports; TASK-030 derives NTP timing;
+TASK-031 receives RTP; TASK-032 builds retransmit requests; TASK-033 decodes
+ALAC; TASK-034 buffers with underrun detection; TASK-035 plays PCM; TASK-036
+exposes the 16-byte key from the owner-supplied real `PlayFairSession`; TASK-037
+coordinates the pipeline and runs last.
+
+TASK-029..035 are `done` with a QA `PASS`; R2 high-water is **127** after
+TASK-035 (`qa/REGRESSION.md` R2). TASK-036/037 were re-cut on 2026-12-05 against
+the real FairPlay implementation (`PlayFairSession`, `FPLY 03`, `DEC-022`), not
+the `DEC-020` placeholder. The placeholder stays a demo helper only and is not
+the FEAT-006 production path.
 
 | ID | Title | Status |
 | --- | --- | --- |
-| TASK-029 | Parse RTSP SETUP transport ports | proposed |
-| TASK-030 | Derive playback timing from NTP packets | proposed |
-| TASK-031 | Receive RTP audio packets | proposed |
-| TASK-032 | Build retransmit requests for missing packets | proposed |
-| TASK-033 | Decode ALAC frames to PCM with AudioToolbox | proposed |
-| TASK-034 | Buffer audio packets with underrun detection | proposed |
-| TASK-035 | Play PCM buffers through the phone speaker | proposed |
-| TASK-036 | Wire the FairPlay call site into the audio pipeline | proposed |
-| TASK-037 | Coordinate reception, decoding, playback | proposed |
+| TASK-029 | Parse RTSP SETUP transport ports | done |
+| TASK-030 | Derive playback timing from NTP packets | done |
+| TASK-031 | Receive RTP audio packets | done |
+| TASK-032 | Build retransmit requests for missing packets | done |
+| TASK-033 | Decode ALAC frames to PCM with AudioToolbox | done |
+| TASK-034 | Buffer audio packets with underrun detection | done |
+| TASK-035 | Play PCM buffers through the phone speaker | done |
+| TASK-036 | Expose the real FairPlay stream key to the audio pipeline | approved |
+| TASK-037 | Coordinate reception, decoding, playback | approved |
+
+**Why FEAT-006 is not `S3`-dispatch-ready.** TASK-036 and TASK-037 can be built
+and tested in isolation with injected fixtures, but the Apple TV cannot stream
+into this pipeline yet. `RTSPRouter.handleFairPlaySetup` validates and decrypts
+the key, then answers `501 Not Implemented`: there is no RTSP `SETUP` 200 /
+transport binding, and the 16-byte key is discarded at that call site, which
+`DEC-022` makes hands-off. No task decrypts RTP payloads with that key. Those
+gaps, and the payload-crypto algorithm, must be settled before `S3` can be
+demonstrated.
 
 ## Notes
+
+**Re-cut 2026-12-05 (`DEC-026`).** TASK-036 and TASK-037 were rewritten against
+the owner-supplied real FairPlay implementation (`PlayFairSession`, `FPLY 03`)
+after `DEC-022` made it hands-off. TASK-036 no longer falls back to the `DEC-020`
+placeholder; it defines the typed 16-byte `StreamKey` boundary fed by the real
+session. TASK-037 injects that key into the coordinator through a
+payload-decryption seam. Neither task edits `src/RTSP/` (`DEC-022`).
+`TASK-030` was marked `done` on the board, matching its existing review and R18.
 
 **Scope amended 2026-11-29 (SPEC v1.1, `DEC-019`).** NTP timing and UDP audio
 with retransmit recovery were added to increment 3 and are owned by this
@@ -150,20 +187,19 @@ v1.1 change note and `DEC-019`. The feature title and ID are unchanged; the
 slice line, demo, in-scope list and acceptance criteria carry the addition.
 No task is created here.
 
-**Open question — ALAC decode route (`QQ-011`, DEC needed).** `docs/STACK.md`
-lists Network.framework, CryptoKit, AVAudioSession and XCTest, but names no
-audio-decode framework. The two candidates are an in-project ALAC decoder port
-(reference implementations are named in `SPIKE-001`) and Apple's AudioToolbox
-ALAC converter (not in the stack). The BA must record a `DEC-###`, with human
-approval if the stack has to change, before this feature is broken down. PM is
-not choosing either here.
+**Open question — RTP payload crypto (BA decision needed).** FEAT-006 assumes
+the FairPlay 16-byte output is the audio key (`SPEC` §4 "AES key"), but AirPlay 2
+RTP media is commonly ChaCha20-Poly1305 keyed by a `SETUP` `shk`; `STACK.md`
+lists CryptoKit ChaCha20-Poly1305. The BA must record the algorithm, key source
+and nonce/counter before a payload-decryption task is cut. TASK-037's seam is
+deliberately algorithm-neutral.
 
-**Open question — playback timeline.** The spec says "in sync with itself"
-(SPEC §4) and tolerates ~100-300 ms of Bluetooth latency as out of scope
-(SPEC §7); it gives no jitter or buffer-depth number, and v1.1 adds NTP timing
-without naming a tolerance. The buffer depth, the NTP timing tolerance and the
-underrun threshold are decided at G3 for this feature and pinned by a test, not
-assumed in this file.
+**ALAC decode route resolved (`DEC-021`).** AudioToolbox `AudioConverter`, no new
+dependency; TASK-033 is done.
+
+**Playback timing and buffer pins.** TASK-030 pins the NTP→RTP mapping at 1 ms;
+TASK-034 pins `AudioBuffer.defaultDepth = 8`. The feature-level tolerances are
+those tests, not new assumptions.
 
 **`S3` is a 10-minute human observation.** Nothing on this host, and nothing on
 the simulator, can claim it. The log is supporting evidence only. As with
