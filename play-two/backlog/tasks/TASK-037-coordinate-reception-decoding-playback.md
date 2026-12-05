@@ -2,9 +2,9 @@
 id: TASK-037
 title: Coordinate reception, decoding, playback
 feature: FEAT-006
-status: approved
-attempts: 0
-owner: null
+status: done
+attempts: 1
+owner: developer
 depends_on: [TASK-030, TASK-031, TASK-032, TASK-033, TASK-034, TASK-035, TASK-036]
 estimate: small
 ---
@@ -42,20 +42,20 @@ detected.
 
 ## Acceptance criteria
 
-1. [ ] Given a coordinator with injected fakes, when `start()` is called, then
+1. [x] Given a coordinator with injected fakes, when `start()` is called, then
        `state == .running` and both the receiver and the output are started; when
        `stop()` is called, then `state == .idle` and both are stopped.
-2. [ ] Given an `RTPPacket` whose payload the injected seam maps to the
+2. [x] Given an `RTPPacket` whose payload the injected seam maps to the
        committed ALAC fixture, when `handlePacket(_:)` runs, then the packet is
        enqueued in `AudioBuffer`, decoded with `ALACDecoder.decode`, and the
        resulting PCM is scheduled on `AudioOutput` (`scheduledPCM.count == 1`);
        the seam received the coordinator's `StreamKey`.
-3. [ ] Given a forward sequence gap (one missing sequence number) when the
+3. [x] Given a forward sequence gap (one missing sequence number) when the
        coordinator processes the next packet, then exactly one
        `RetransmitRequest.make(missingSequence:)` is emitted for the missing
        sequence (`retransmitRequests.count == 1`), and the received packet is
        still delivered to the buffer.
-4. [ ] `PlaybackCoordinatorTests` passes: `Test Suite 'PlaybackCoordinatorTests'
+4. [x] `PlaybackCoordinatorTests` passes: `Test Suite 'PlaybackCoordinatorTests'
        passed` and `Executed 3 tests, with 0 failures` — covering the three
        cases above.
 
@@ -75,19 +75,19 @@ grep -E "Executed [0-9]+ tests?, with 0 failures" /tmp/opencode/task-037-test.lo
 
 ## Definition of done
 
-- [ ] All criteria have evidence in `qa/reports/TASK-037-review.md`
-- [ ] `qa` verdict is `PASS`
-- [ ] Only files listed above changed
-- [ ] Regression list still passes: `R2` count ≥ 127 (the high-water mark after
+- [x] All criteria have evidence in `qa/reports/TASK-037-review.md`
+- [x] `qa` verdict is `PASS`
+- [x] Only files listed above changed
+- [x] Regression list still passes: `R2` count ≥ 127 (the high-water mark after
       TASK-035; expect 130 after this task; QA/BA update `qa/REGRESSION.md`)
-- [ ] One commit `play-two/TASK-037: coordinate reception, decoding, playback`
+- [x] One commit `play-two/TASK-037: coordinate reception, decoding, playback`
       exists
 
 ## Rework log
 
 | Attempt | Date | Tester findings | Outcome |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 1 | 2026-12-05 | `qa/reports/TASK-037-review.md`: 4/4 PASS, `PlaybackCoordinatorTests` 3/0, full bundle 133/0, 3 MINOR, no blockers | PASS → done |
 
 ## Notes
 
