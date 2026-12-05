@@ -3,8 +3,8 @@
 Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
-**Updated:** 2026-11-30 · **Phase:** build (FEAT-011) · **Active feature:** FEAT-011 fp-setup v2 approved (G2/G3 2026-11-30; TASK-038..042 next per DEC-025); FEAT-005 code/task level complete; FEAT-006 TASK-036/037 approved but queued; FEAT-003 S2a/S2b still pending human observation on the iPhone 6s; FEAT-004, FEAT-007..010 proposed
-· **Active task:** TASK-038 (FEAT-011, in-progress, attempt 2) — v2 provenance notice; Mac bridge retest
+**Updated:** 2026-12-05 · **Phase:** build (Apple TV path) · **Active feature:** Apple TV `FPLY 03` path (DEC-026); FEAT-011 v2 parked for Apple Music/iTunes; FEAT-005 code/task complete; FEAT-006 needs re-cut against the owner's real FairPlay implementation; FEAT-010 (HAP discovery) and RTSP SETUP/transport are the blockers; FEAT-003 S2a/S2b pending human observation
+· **Active task:** TASK-038 retry finishing, then parked with FEAT-011; next is a PM re-cut of FEAT-006/transport plan
 
 ## Features
 
@@ -20,7 +20,7 @@ reads it every cycle.
 | FEAT-008 | Now-playing metadata and album artwork | While audio plays, the app shows the track's title, artist, album and artwork, updating as tracks change and clearing when the stream ends | proposed | 0 |
 | FEAT-009 | Audio-only mirroring (AAC-ELD, AAC-LC, ALAC) | With the Apple TV mirroring, its system audio plays on the phone speaker, and starting/stopping mirroring starts/stops the audio cleanly; no video | proposed | 0 |
 | FEAT-010 | HAP accessory discovery (_hap._tcp) | The Home app's "Add Accessory" finds PlayTwo and completes pairing, so the phone is listed as a speaker and paired. | proposed | 0 |
-| FEAT-011 | FairPlay fp-setup v2 for Apple Music / iTunes RAOP senders | An Apple Music or iTunes RAOP sender completes an `FPLY 02` `fp-setup` exchange against the phone while existing `FPLY 03` replies stay byte-identical | approved | 5 |
+| FEAT-011 | FairPlay fp-setup v2 for Apple Music / iTunes RAOP senders | An Apple Music or iTunes RAOP sender completes an `FPLY 02` `fp-setup` exchange against the phone while existing `FPLY 03` replies stay byte-identical | approved (parked per DEC-026) | 5 |
 
 FEAT-002/003 are increment 2 (`DEC-002`, pairable); FEAT-004 is the settings
 screen listed under "Also in v1" (`SPEC` §4), assigned to increment 2 by

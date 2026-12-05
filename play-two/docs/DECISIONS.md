@@ -520,3 +520,25 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
 - consequences: Only one feature is dispatched at a time. If v2 interop fails
   on a real sender, record the evidence with a new DEC before changing the
   header; FEAT-006 is not used as a workaround.
+
+## DEC-026 — Apple TV is the target sender; FEAT-011 v2 is parked
+
+- date: 2026-12-05
+- status: accepted (owner directive: "i want to stream from apple tv to it, not
+  apple music")
+- owner: ba
+- context: FEAT-011 was opened for `FPLY 02` RAOP senders such as Apple Music
+  and iTunes. The owner's actual goal is an Apple TV AirPlay 2 stream. The
+  Apple TV path is `FPLY 03`, which the owner-supplied implementation and
+  FEAT-005 already cover; v2 does not advance the Apple TV goal.
+- decision: Park FEAT-011/TASK-038..042. Do not spend further build cycles on
+  `fp-setup` v2 unless the owner asks for Apple Music/iTunes later. Prioritize
+  the Apple TV path: speaker discovery/pairing (`FEAT-010` and the HAP/routing
+  gaps), RTSP `SETUP`/transport instead of the current `501`, then
+  reception/decoding/playback (FEAT-006, re-cut where its tasks still assume
+  the DEC-020 placeholder rather than the owner's real FairPlay
+  implementation). No v2 code is committed under this decision.
+- consequences: The v2 spike/decisions remain valid and reusable, but v2 is not
+  on the critical path. FEAT-006 TASK-036/037 are likely stale: TASK-036 still
+  describes the `.notImplemented` placeholder fallback, so PM must re-cut
+  FEAT-006 against the real implementation before the next build task.

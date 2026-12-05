@@ -25,9 +25,10 @@ the tree. The exact shape and file list are fixed by `DEC-024` and
 `SPIKE-002-fp-setup-v2.md`; `DEC-023` permits only additive, non-breaking edits
 to the two named owner files.
 
-**G2/G3 approved 2026-11-30.** This feature and its five tasks are approved for
-the build slot chosen in `DEC-025`. `FEAT-006`/TASK-036..037 stay approved but
-queued and are resumed after this feature closes.
+**G2/G3 approved 2026-11-30; parked 2026-12-05 by DEC-026.** The owner's target
+sender is the Apple TV, which uses `FPLY 03` and does not need this v2 feature.
+The five tasks stay approved but are not dispatched unless the owner asks for
+Apple Music/iTunes senders later.
 
 ## User value
 
