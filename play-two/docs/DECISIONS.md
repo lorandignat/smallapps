@@ -581,3 +581,39 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   key is not treated as the payload key. No task may claim `S3` without human
   observation on the real hardware. The current `StreamKey` type stays as the
   FairPlay artifact; a separate payload-key type is expected.
+
+## DEC-028 — Remove the synthetic placeholder audio helper
+
+- date: 2026-12-07
+- status: accepted (owner directive: the owner supplied the full FairPlay
+  implementation and no stubs are to remain)
+- owner: ba
+- context: `FairPlay.placeholderAudio` was a DEC-020 demo aid that generated a
+  synthetic sine tone from an ignored key. It was never on the production
+  path: only `FairPlayTests` called it. The real `PlayFairSession` and vendored
+  C core have been the only FairPlay implementation since `0817aad`, but the
+  leftover helper and its wording made the code look stubbed.
+- decision: Delete `FairPlay.placeholderAudio` and its single test. `FairPlay`
+  keeps only the `Session`/`Error` aliases to `PlayFairSession`. This is a
+  deliberate, owner-directed removal in an otherwise hands-off file under
+  DEC-022; no FairPlay algorithm, table or key handling is changed.
+- consequences: No synthetic audio path remains in `src/`. `FairPlayTests`
+  drops from 7 to 6 cases and the suite total drops by one. `DEC-020` is
+  superseded in practice; the QA regression row that still describes the old
+  `notImplemented` stubs must be corrected by QA on the next verification.
+
+## DEC-029 — Name the FairPlay session after its PlayFair implementation
+
+- date: 2026-12-07
+- status: accepted (owner directive: "if FairPlay.Session is using PlayFair, it
+  should be reflected in naming")
+- owner: ba
+- context: `src/RTSP/FairPlay.swift` was a facade enum whose only content was
+  `typealias Session = PlayFairSession` and `typealias Error`. Call sites read
+  `FairPlay.Session`, which hides that the owner-supplied PlayFair core does
+  the work.
+- decision: Remove the facade and call `PlayFairSession` /
+  `PlayFairSession.Error` directly in `RTSPRouter` and the tests. No behaviour
+  change; this is a rename plus deletion of the now-empty alias file.
+- consequences: The type names match the implementation. `FairPlayTests` keeps
+  its name because it tests the FairPlay protocol, not the alias.

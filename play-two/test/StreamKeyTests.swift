@@ -11,7 +11,7 @@ import XCTest
 final class StreamKeyTests: XCTestCase {
 
     func testRealSessionDecryptOutputIsWrappedUnchanged() throws {
-        let session = try FairPlay.Session()
+        let session = try PlayFairSession()
 
         var setup = Data(count: 16)
         setup[4] = 0x03

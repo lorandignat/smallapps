@@ -12,7 +12,7 @@ import Network
 final class RTSPRouter {
 
     private final class ConnectionState {
-        var fairPlaySession: FairPlay.Session?
+        var fairPlaySession: PlayFairSession?
     }
 
     /// The HAP server that owns HTTP routes. HTTP requests are routed through
@@ -159,7 +159,7 @@ final class RTSPRouter {
 
         do {
             if state.fairPlaySession == nil {
-                state.fairPlaySession = try FairPlay.Session()
+                state.fairPlaySession = try PlayFairSession()
             }
             guard let session = state.fairPlaySession else {
                 return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
@@ -172,7 +172,7 @@ final class RTSPRouter {
                 reply = try session.handshake(request: request.body)
             }
             return RTSPResponse.response(for: request, status: 200, reason: "OK", body: reply)
-        } catch let error as FairPlay.Error {
+        } catch let error as PlayFairSession.Error {
             return fairPlayErrorResponse(error, for: request)
         } catch {
             return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
@@ -192,14 +192,14 @@ final class RTSPRouter {
             // FairPlay key handling is complete, but RTSP stream transport and
             // audio output are not yet implemented.
             return RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
-        } catch let error as FairPlay.Error {
+        } catch let error as PlayFairSession.Error {
             return fairPlayErrorResponse(error, for: request)
         } catch {
             return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
         }
     }
 
-    private func fairPlayErrorResponse(_ error: FairPlay.Error, for request: RTSPRequest) -> Data {
+    private func fairPlayErrorResponse(_ error: PlayFairSession.Error, for request: RTSPRequest) -> Data {
         switch error {
         case .initializationFailed, .operationFailed:
             return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")

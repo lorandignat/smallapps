@@ -50,10 +50,10 @@ repository.
 
 This is deliberately narrower than PhairPlay's Kotlin handshake layer. PlayTwo
 supports `fp-setup` v3 only; the `fp-setup` v2 branch and the separate AirPlay 1
-`rsaaeskey` (RSA-OAEP) path are **not** implemented here. The development-only
-synthetic tone in `FairPlay` is a placeholder for audible demos, never a claim
-of decryption. Protected content such as Apple Music in-app audio or video DRM
-is not played by this receiver.
+`rsaaeskey` (RSA-OAEP) path are **not** implemented here. There is no synthetic
+audio or placeholder decryption path: the vendored implementation above is the
+only FairPlay path. Protected content such as Apple Music in-app audio or video
+DRM is not played by this receiver.
 
 ## Requirements
 

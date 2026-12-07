@@ -3,7 +3,7 @@ import XCTest
 
 final class FairPlayTests: XCTestCase {
     func testSetupUsesCImplementation() throws {
-        let session = try FairPlay.Session()
+        let session = try PlayFairSession()
         var request = Data(count: 16)
         request[4] = 0x03
         request[14] = 0x00
@@ -18,31 +18,31 @@ final class FairPlayTests: XCTestCase {
     }
 
     func testSetupRejectsInvalidRequestBeforeCFunctionCall() throws {
-        let session = try FairPlay.Session()
+        let session = try PlayFairSession()
         XCTAssertThrowsError(try session.setup(request: Data(count: 15))) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .invalidRequestLength(expected: 16, actual: 15))
+            XCTAssertEqual(error as? PlayFairSession.Error, .invalidRequestLength(expected: 16, actual: 15))
         }
 
         var unsupportedVersion = Data(count: 16)
         unsupportedVersion[4] = 0x02
         XCTAssertThrowsError(try session.setup(request: unsupportedVersion)) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .unsupportedVersion)
+            XCTAssertEqual(error as? PlayFairSession.Error, .unsupportedVersion)
         }
     }
 
     func testSetupRejectsOutOfRangeModeBeforeCFunctionCall() throws {
-        let session = try FairPlay.Session()
+        let session = try PlayFairSession()
         var request = Data(count: 16)
         request[4] = 0x03
         request[14] = 0x04
 
         XCTAssertThrowsError(try session.setup(request: request)) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .invalidSetupMode)
+            XCTAssertEqual(error as? PlayFairSession.Error, .invalidSetupMode)
         }
     }
 
     func testHandshakeUsesCImplementationAndEchoesRequestTail() throws {
-        let session = try FairPlay.Session()
+        let session = try PlayFairSession()
         var setup = Data(count: 16)
         setup[4] = 0x03
         setup[14] = 0x00
@@ -65,19 +65,19 @@ final class FairPlayTests: XCTestCase {
     }
 
     func testHandshakeRequiresSetup() throws {
-        let session = try FairPlay.Session()
+        let session = try PlayFairSession()
         var request = Data(count: 164)
         request[4] = 0x03
 
         XCTAssertThrowsError(try session.handshake(request: request)) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .setupRequired)
+            XCTAssertEqual(error as? PlayFairSession.Error, .setupRequired)
         }
     }
 
     func testDecryptRequiresHandshakeAndUsesCImplementation() throws {
-        let session = try FairPlay.Session()
+        let session = try PlayFairSession()
         XCTAssertThrowsError(try session.decrypt(input: Data(count: 72))) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .handshakeRequired)
+            XCTAssertEqual(error as? PlayFairSession.Error, .handshakeRequired)
         }
 
         var setup = Data(count: 16)
@@ -86,7 +86,7 @@ final class FairPlayTests: XCTestCase {
         _ = try session.setup(request: setup)
 
         XCTAssertThrowsError(try session.decrypt(input: Data(count: 72))) { error in
-            XCTAssertEqual(error as? FairPlay.Error, .handshakeRequired)
+            XCTAssertEqual(error as? PlayFairSession.Error, .handshakeRequired)
         }
 
         var handshake = Data(count: 164)
@@ -95,13 +95,5 @@ final class FairPlayTests: XCTestCase {
 
         let output = try session.decrypt(input: Data(count: 72))
         XCTAssertEqual(output.count, 16)
-    }
-
-    func testPlaceholderAudioReturnsSyntheticWavTone() {
-        let bytes = FairPlay.placeholderAudio(for: Data([0xAA, 0xBB, 0xCC]))
-        XCTAssertFalse(bytes.isEmpty)
-        XCTAssertEqual(String(data: bytes.prefix(4), encoding: .ascii), "RIFF")
-        XCTAssertEqual(String(data: bytes[8..<12], encoding: .ascii), "WAVE")
-        XCTAssertGreaterThan(bytes.count, 44)
     }
 }
