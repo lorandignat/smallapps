@@ -1,8 +1,9 @@
+import CryptoKit
 import Foundation
 import XCTest
 @testable import PlayTwo
 
-/// HAP control-channel key derivation (TASK-044).
+/// HAP control-channel key derivation and secure framing.
 final class HAPSecureChannelTests: XCTestCase {
 
     // MARK: - Criterion 1 — HAP HKDF-SHA512 write/read keys
@@ -35,7 +36,115 @@ final class HAPSecureChannelTests: XCTestCase {
         XCTAssertFalse(different.readKey == original.readKey, "a different secret changes readKey")
     }
 
+    // MARK: - TASK-045 — framed ChaChaPoly payloads
+
+    func testFiveBytePlaintextSealsToLengthCiphertextTagAndOpensExactly() throws {
+        let key = testKey()
+        let channel = HAPSecureChannel(readKey: key, writeKey: key)
+        let plaintext = Data("hello".utf8)
+
+        XCTAssertEqual(plaintext.count, 5)
+
+        let frame = try channel.seal(plaintext)
+
+        XCTAssertEqual(Array(frame.prefix(2)), [0x15, 0x00])
+        XCTAssertEqual(frame.count, 2 + 21)
+        XCTAssertEqual(frame.dropFirst(2).count, 5 + 16)
+
+        let opened = try channel.open(frame)
+        XCTAssertEqual(opened, plaintext)
+    }
+
+    func testTwoSealsOfSamePlaintextDifferAndOpenInOrder() throws {
+        let key = testKey()
+        let channel = HAPSecureChannel(readKey: key, writeKey: key)
+        let plaintext = Data("hello".utf8)
+
+        let first = try channel.seal(plaintext)
+        let second = try channel.seal(plaintext)
+
+        XCTAssertNotEqual(first, second)
+
+        let firstOpened = try channel.open(first)
+        let secondOpened = try channel.open(second)
+        XCTAssertEqual(firstOpened, plaintext)
+        XCTAssertEqual(secondOpened, plaintext)
+    }
+
+    func testFlippedTagByteThrowsWithoutAdvancingReadCounter() throws {
+        let key = testKey()
+        let channel = HAPSecureChannel(readKey: key, writeKey: key)
+        let plaintext = Data("hello".utf8)
+        let validFrame = try channel.seal(plaintext)
+
+        var tamperedFrame = validFrame
+        let lastTagByte = tamperedFrame.index(before: tamperedFrame.endIndex)
+        tamperedFrame[lastTagByte] ^= 1
+
+        XCTAssertThrowsError(try channel.open(tamperedFrame))
+
+        let opened = try channel.open(validFrame)
+        XCTAssertEqual(opened, plaintext)
+    }
+
+    func testCounterNonceIsTwelveByteLittleEndianPerDirection() throws {
+        let keyData = testKey()
+        let key = SymmetricKey(data: keyData)
+        let plaintext = Data("hello".utf8)
+        let channel = HAPSecureChannel(readKey: keyData, writeKey: keyData)
+        let incoming = HAPSecureChannel(readKey: keyData, writeKey: keyData)
+
+        let firstOutgoing = try channel.seal(plaintext)
+        let firstIncoming = try incoming.seal(plaintext)
+        let openedIncomingFirst = try channel.open(firstIncoming)
+
+        let secondOutgoing = try channel.seal(plaintext)
+        let secondIncoming = try incoming.seal(plaintext)
+        let openedIncomingSecond = try channel.open(secondIncoming)
+
+        let firstNonce = [UInt8](repeating: 0, count: 12)
+        var secondNonce = firstNonce
+        secondNonce[0] = 1
+
+        let expectedFirst = try independentlySealedFrame(plaintext, key: key, nonceBytes: firstNonce)
+        let expectedSecond = try independentlySealedFrame(plaintext, key: key, nonceBytes: secondNonce)
+
+        XCTAssertEqual(firstOutgoing, expectedFirst)
+        XCTAssertEqual(secondOutgoing, expectedSecond)
+        XCTAssertEqual(firstIncoming, expectedFirst)
+        XCTAssertEqual(secondIncoming, expectedSecond)
+        XCTAssertEqual(openedIncomingFirst, plaintext)
+        XCTAssertEqual(openedIncomingSecond, plaintext)
+    }
+
     // MARK: - Helpers
+
+    /// Returns deterministic non-secret key bytes for tests; never logs key material.
+    private func testKey() -> Data {
+        Data((0..<32).map { UInt8($0) })
+    }
+
+    /// Independently constructs one expected frame with a chosen 12-byte counter nonce.
+    private func independentlySealedFrame(
+        _ plaintext: Data,
+        key: SymmetricKey,
+        nonceBytes: [UInt8]
+    ) throws -> Data {
+        let sealedBox = try ChaChaPoly.seal(
+            plaintext,
+            using: key,
+            nonce: ChaChaPoly.Nonce(data: Data(nonceBytes))
+        )
+
+        var body = Data()
+        body.append(contentsOf: sealedBox.ciphertext)
+        body.append(contentsOf: sealedBox.tag)
+
+        let length = body.count
+        var frame = Data([UInt8(length & 0xFF), UInt8((length >> 8) & 0xFF)])
+        frame.append(contentsOf: body)
+        return frame
+    }
 
     /// Decodes a lowercase hex string into bytes.
     private func hexData(_ hex: String) -> Data {
