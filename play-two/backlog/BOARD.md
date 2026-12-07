@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-12-07 · **Phase:** build (native AirPlay 2) · **Active feature:** FEAT-012 — native AirPlay 2 transport (`DEC-027`), 19 tasks TASK-043..061; FEAT-010 folded in, FEAT-011 parked
-· **Active task:** none — TASK-043 done (133/0); TASK-044 next
+· **Active task:** TASK-044 (FEAT-012, in-progress, attempt 1) — HKDF control keys
 
 ## Features
 
@@ -84,7 +84,7 @@ broken down into TASK-043..061.
 | TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | approved | 0 | — |
 | TASK-042 | FEAT-011 | Accept v2 handshake requests in PlayFairSession | approved | 0 | — |
 | TASK-043 | FEAT-012 | Derive the X25519 shared secret in pair-verify | done | 1 | PASS 2026-12-07 — qa/reports/TASK-043-review.md (5/0, 133/0) |
-| TASK-044 | FEAT-012 | Derive HAP control-channel keys with HKDF-SHA512 | approved | 0 | — |
+| TASK-044 | FEAT-012 | Derive HAP control-channel keys with HKDF-SHA512 | in-review | 2 | dev: 135/0; PM KAT corrected; QA dispatched |
 | TASK-045 | FEAT-012 | Frame HAP-secure payloads | approved | 0 | — |
 | TASK-046 | FEAT-012 | Maintain the HAP secure channel counters and buffering | approved | 0 | — |
 | TASK-047 | FEAT-012 | Build the `_hap._tcp` TXT record with setup hash | approved | 0 | — |

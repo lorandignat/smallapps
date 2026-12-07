@@ -13,7 +13,8 @@ enum HAPPairVerifyError: Error, Equatable {
 /// One `Session` per exchange: the route's request-1 branch constructs
 /// `Session(clientA:)` and answers with `b` (TLV type 2); the request-2
 /// branch runs `verify(clientT:accessoryPublicKey:salt:)` and, on success,
-/// the route answers with `proof` (TLV type 3) and `key` is armed.
+/// the route answers with `proof` (TLV type 3), `sharedSecret` is derived,
+/// `controlKeys` are derived, and `key` is armed to `controlKeys.writeKey`.
 /// `seal`/`open` round-trip through CryptoKit's `ChaChaPoly` on the armed
 /// key.
 final class HAPPairVerify {
@@ -27,9 +28,11 @@ final class HAPPairVerify {
     /// (TLV type 4) — verifies against `H(A_e ‖ B_e ‌‌‖ accessoryPublicKey ‌‌‖
     /// salt)`; on success `proof` is the server proof
     /// `H(A_e ‖ B_e ‌‌‖ accessoryPublicKey ‌‌‖ T)` (TLV type 3), `key` is
-    /// armed and `sharedSecret` is the X25519 shared secret between the
-    /// accessory ephemeral key and `A_e`; on failure the route answers 400
-    /// and nothing is armed.
+    /// armed to the derived write key, `controlKeys` holds both derived
+    /// control-channel keys, and `sharedSecret` is the X25519 shared secret
+    /// between the accessory ephemeral key and `A_e`; on failure the route
+    /// answers 400 and nothing new is armed. Failure to verify the proof or
+    /// derive the shared secret returns `nil`.
     final class Session {
 
         /// The accessory's ephemeral public key `B_e` — the route answers
@@ -40,13 +43,17 @@ final class HAPPairVerify {
         /// set on request 2; empty until then.
         var proof: Data
 
-        /// The session key, the first 32 bytes of the client proof `T` —
-        /// armed on request 2, `nil` until then.
+        /// The HAP control-channel write key — derived on request 2 after
+        /// proof and shared-secret verification, `nil` until then.
         var key: Data?
+
+        /// The derived HAP control-channel write/read keys — set on request 2
+        /// after proof and shared-secret verification, `nil` until then.
+        var controlKeys: HAPSecureChannel.ControlKeys?
 
         /// The X25519 shared secret between the accessory ephemeral private
         /// key and the client ephemeral public key `A_e` — derived on
-        /// request 2, `nil` until a proof verifies.
+        /// request 2, `nil` until proof and shared-secret verification succeed.
         var sharedSecret: Data?
 
         /// The client's ephemeral public key `A_e` from request 1 — the
@@ -79,9 +86,10 @@ final class HAPPairVerify {
         }
 
         /// Request 2: verify the client proof `T` against
-        /// `H(A_e ‖ B_e ‌‌‖ accessoryPublicKey ‌‌‖ salt)`; on success arm the
-        /// session key and set `proof` to the server proof, returning it.
-        /// Nil when `T` does not verify — the session stays unverified.
+        /// `H(A_e ‖ B_e ‌‌‖ accessoryPublicKey ‌‌‖ salt)`; on success derive
+        /// the shared secret and control keys, arm `key`, set `proof` to the
+        /// server proof, returning it. Nil when `T` does not verify or `A_e`
+        /// cannot produce a shared secret — nothing new is armed.
         func verify(clientT: Data, accessoryPublicKey: Data, salt: Data) -> Data? {
             var expected = Data()
             expected.append(contentsOf: a)
@@ -89,18 +97,29 @@ final class HAPPairVerify {
             expected.append(contentsOf: accessoryPublicKey)
             expected.append(contentsOf: salt)
             guard SRP.sha512(expected) == clientT else { return nil }
+
+            // Fail closed: a verified proof is not enough. The invalid client
+            // public key / key-agreement case must not arm proof, key,
+            // sharedSecret or controlKeys with a missing secret.
+            guard let clientPublicKey = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: a),
+                  let agreement = try? ephemeral.sharedSecretFromKeyAgreement(with: clientPublicKey)
+            else { return nil }
+
+            let secret = agreement.withUnsafeBytes { Data($0) }
+            let derivedControlKeys = HAPSecureChannel.deriveControlKeys(sharedSecret: secret)
+
             var proofInput = Data()
             proofInput.append(contentsOf: a)
             proofInput.append(contentsOf: b)
             proofInput.append(contentsOf: accessoryPublicKey)
             proofInput.append(contentsOf: clientT)
-            proof = SRP.sha512(proofInput)
-            key = Data(clientT.prefix(32))
-            if let clientPublicKey = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: a),
-               let agreement = try? ephemeral.sharedSecretFromKeyAgreement(with: clientPublicKey) {
-                sharedSecret = agreement.withUnsafeBytes { Data($0) }
-            }
-            return proof
+            let serverProof = SRP.sha512(proofInput)
+
+            proof = serverProof
+            sharedSecret = secret
+            controlKeys = derivedControlKeys
+            key = derivedControlKeys.writeKey
+            return serverProof
         }
 
         /// Encrypts `plaintext` into a sealed payload through

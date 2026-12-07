@@ -3,7 +3,7 @@
 > Resume point; history belongs in the role journals. Keep under 40 lines.
 
 **Updated:** 2026-12-07 · **Phase:** build (native AirPlay 2) · **Active feature:** FEAT-012 (approved)
-**Active task:** none — TASK-043 done (133/0); next TASK-044
+**Active task:** TASK-044 (FEAT-012, in-progress, attempt 1) — HKDF control keys
 
 ## Status
 

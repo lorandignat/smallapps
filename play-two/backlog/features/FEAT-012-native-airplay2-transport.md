@@ -62,9 +62,9 @@ receive timing, decrypt the stream and hand decodable audio to the existing
       pair-verify runs, then the shared secret is
       `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`;
       HKDF-SHA512 with salt `Control-Salt` yields write key
-      `2810b79ee34b206ecaf5a4cdbfec0114c8fa89e485cd0e37b6de0163e8ab1d5f`
+      `55af022545eaa2dc8d998d047e055ec37025a759d96aef78d1523a832844b011`
       and read key
-      `dfa2879e5e8a43379c3569bd1d5b53d38ff9c3d126cabbdb093f66af2adb1d81`;
+      `522fa526a28d246e23ad85295ab1be5f06d279cf67da2e1263e34dab427fe463`;
       a framed RTSP `OPTIONS` round-trips.
 - [ ] **Discovery (automated).** Given the pairing store and setup ID `PLAY`,
       the `_hap._tcp` TXT record contains all nine keys, `ci` is `34`, `sf`

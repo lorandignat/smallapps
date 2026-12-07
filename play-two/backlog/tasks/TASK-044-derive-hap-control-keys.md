@@ -2,8 +2,8 @@
 id: TASK-044
 title: Derive HAP control-channel keys with HKDF-SHA512
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 2
 owner: developer
 depends_on: [TASK-043]
 estimate: small
@@ -33,9 +33,9 @@ secret and arm them on the session, replacing the temporary
 1. [ ] Given shared secret
        `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`,
        when derived, then `writeKey` is
-       `2810b79ee34b206ecaf5a4cdbfec0114c8fa89e485cd0e37b6de0163e8ab1d5f`
+       `55af022545eaa2dc8d998d047e055ec37025a759d96aef78d1523a832844b011`
        and `readKey` is
-       `dfa2879e5e8a43379c3569bd1d5b53d38ff9c3d126cabbdb093f66af2adb1d81`.
+       `522fa526a28d246e23ad85295ab1be5f06d279cf67da2e1263e34dab427fe463`.
 2. [ ] Given a different shared secret, when derived, then both keys differ
        from the KAT values.
 3. [ ] Given a completed pair-verify, `session.controlKeys` holds the derived

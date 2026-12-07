@@ -65,7 +65,8 @@ final class HAPPairVerifyTests: XCTestCase {
             "`Session.proof` is the contract for the server proof"
         )
         XCTAssertNotNil(session.key, "the session's key must be armed")
-        XCTAssertEqual(session.key, Data(clientT.prefix(32)), "the agreed key is T[0..<32]")
+        let controlKeys = try XCTUnwrap(session.controlKeys, "the control-channel keys must be armed")
+        XCTAssertEqual(session.key, controlKeys.writeKey, "the session key is the derived write key")
         // The server proof itself: H(A_e ‖ B_e ‌‌‖ accessoryIdentityPublicKey ‌‌‖ T).
         var expectedProof = Data()
         expectedProof.append(contentsOf: clientA)
