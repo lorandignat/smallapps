@@ -1,13 +1,15 @@
 ---
 id: FEAT-010
 title: HAP accessory discovery (_hap._tcp)
-status: proposed
+status: superseded
 slice: The Home app's "Add Accessory" finds PlayTwo and completes pairing, so the phone is listed as a speaker and paired.
 spec_ref: product/SPEC.md#4-scope-v1 (increment 2 / S2)
 depends_on: [FEAT-003]
 ---
 
 # FEAT-010 — HAP accessory discovery (`_hap._tcp`)
+
+Folded into FEAT-012 (DEC-027).
 
 **Demo:** 1. Launch PlayTwo on the iPhone. 2. On another iPhone, open the Home
 app → Add Accessory → More options → PlayTwo appears. 3. Enter setup code

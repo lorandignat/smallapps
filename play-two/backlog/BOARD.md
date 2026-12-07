@@ -3,8 +3,8 @@
 Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
-**Updated:** 2026-12-05 · **Phase:** build (Apple TV path) · **Active feature:** none dispatched — FEAT-006 re-cut against the owner's real FairPlay implementation; FEAT-011 v2 parked for Apple Music/iTunes; FEAT-005 code/task complete; FEAT-006 TASK-036/037 approved but **not S3-dispatch-ready** (RTSP `SETUP` still 501, no RTP-payload decryption); recommend FEAT-010 (`_hap._tcp`) next per DEC-026; FEAT-003 S2a/S2b pending human observation
-· **Active task:** none — FEAT-006 tasks done; not S3-ready (RTSP SETUP 501, payload crypto gap)
+**Updated:** 2026-12-07 · **Phase:** build (native AirPlay 2) · **Active feature:** FEAT-012 — native AirPlay 2 transport (`DEC-027`), 19 tasks TASK-043..061; FEAT-010 folded in, FEAT-011 parked
+· **Active task:** TASK-043 (FEAT-012, in-progress, attempt 1) — X25519 shared secret
 
 ## Features
 
@@ -19,8 +19,9 @@ reads it every cycle.
 | FEAT-007 | Advertisement and listener recovery after a Wi-Fi change | The phone leaves and rejoins Wi-Fi, and the Apple TV offers it again within 30 seconds without relaunching the app | proposed | 0 |
 | FEAT-008 | Now-playing metadata and album artwork | While audio plays, the app shows the track's title, artist, album and artwork, updating as tracks change and clearing when the stream ends | proposed | 0 |
 | FEAT-009 | Audio-only mirroring (AAC-ELD, AAC-LC, ALAC) | With the Apple TV mirroring, its system audio plays on the phone speaker, and starting/stopping mirroring starts/stops the audio cleanly; no video | proposed | 0 |
-| FEAT-010 | HAP accessory discovery (_hap._tcp) | The Home app's "Add Accessory" finds PlayTwo and completes pairing, so the phone is listed as a speaker and paired. | proposed | 0 |
+| FEAT-010 (superseded) | HAP accessory discovery (_hap._tcp) | Folded into FEAT-012 (`DEC-027`); the Home app path is delivered there | superseded | 0 |
 | FEAT-011 | FairPlay fp-setup v2 for Apple Music / iTunes RAOP senders | An Apple Music or iTunes RAOP sender completes an `FPLY 02` `fp-setup` exchange against the phone while existing `FPLY 03` replies stay byte-identical | approved (parked per DEC-026) | 5 |
+| FEAT-012 | Native AirPlay 2 transport | An Apple TV completes HAP-secure RTSP, `SETUP`/`RECORD`, timing, and the phone decrypts and plays the type-96 stream | approved | 19 (TASK-043..061) |
 
 FEAT-002/003 are increment 2 (`DEC-002`, pairable); FEAT-004 is the settings
 screen listed under "Also in v1" (`SPEC` §4), assigned to increment 2 by
@@ -32,7 +33,9 @@ on FEAT-003. Increment 4 (useful) is covered by FEAT-007/008; increment 5
 FEAT-011 is an additive v2 extension of increment 3 under `DEC-024`, depends
 on FEAT-005 and is broken down into approved TASK-038..042. G2/G3 passed
 2026-11-30; `DEC-025` schedules it ahead of the queued FEAT-006 tasks.
-FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
+FEAT-004 and FEAT-007..009 remain proposed and are not broken down.
+FEAT-010 is superseded by FEAT-012 (`DEC-027`); FEAT-012 is approved and
+broken down into TASK-043..061.
 
 ## Tasks
 
@@ -80,6 +83,25 @@ FEAT-004 and FEAT-007..010 remain proposed and are not broken down.
 | TASK-040 | FEAT-011 | Echo the request version in the phase-2 reply header | approved | 0 | — |
 | TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | approved | 0 | — |
 | TASK-042 | FEAT-011 | Accept v2 handshake requests in PlayFairSession | approved | 0 | — |
+| TASK-043 | FEAT-012 | Derive the X25519 shared secret in pair-verify | in-review | 1 | dev: HAPPairVerifyTests 5/0, 133/0; QA dispatched |
+| TASK-044 | FEAT-012 | Derive HAP control-channel keys with HKDF-SHA512 | approved | 0 | — |
+| TASK-045 | FEAT-012 | Frame HAP-secure payloads | approved | 0 | — |
+| TASK-046 | FEAT-012 | Maintain the HAP secure channel counters and buffering | approved | 0 | — |
+| TASK-047 | FEAT-012 | Build the `_hap._tcp` TXT record with setup hash | approved | 0 | — |
+| TASK-048 | FEAT-012 | Publish `_hap._tcp` alongside `_airplay._tcp` | approved | 0 | — |
+| TASK-049 | FEAT-012 | Switch RTSP to the HAP-secure channel after pair-verify | approved | 0 | — |
+| TASK-050 | FEAT-012 | Answer binary-plist SETUP with Transport/Session | approved | 0 | — |
+| TASK-051 | FEAT-012 | Route plist SETUP to the transport handler | approved | 0 | — |
+| TASK-052 | FEAT-012 | Add the 32-byte payload key from SETUP `shk` | approved | 0 | — |
+| TASK-053 | FEAT-012 | Answer RECORD, PAUSE, FLUSH, TEARDOWN | approved | 0 | — |
+| TASK-054 | FEAT-012 | Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE | approved | 0 | — |
+| TASK-055 | FEAT-012 | Route the session and parameter RTSP methods | approved | 0 | — |
+| TASK-056 | FEAT-012 | Decrypt type-96 RTP payloads with ChaCha20-Poly1305 | approved | 0 | — |
+| TASK-057 | FEAT-012 | Use the payload key in PlaybackCoordinator | approved | 0 | — |
+| TASK-058 | FEAT-012 | Start and stop the stream pipeline from SETUP/RECORD/TEARDOWN | approved | 0 | — |
+| TASK-059 | FEAT-012 | Answer NTP timing requests on the session timing port | approved | 0 | — |
+| TASK-060 | FEAT-012 | Wire the production RTSP session to the audio pipeline | approved | 0 | — |
+| TASK-061 | FEAT-012 | Observe S3 on the iPhone 6s and Apple TV | proposed | 0 | — |
 
 Dependency order for the build loop: 001 → 010 → 002 → 003 → 004 → 005 → 006 →
 007 → 008 → 009. Tasks 002, 003 and 010 all depended only on 001; TASK-010 ran
@@ -121,6 +143,17 @@ relaxes the Swift setup guard and 042 relaxes the Swift handshake guard and
 covers the decrypt flow. 041 needs 039; 042 needs 040 and 041. All five append
 to one new `test/FairPlayV2Tests.swift`. No task may start until the BA records
 G2/G3; TASK-036/037 stay `approved` and untouched by this breakdown.
+
+Dependency order for FEAT-012 (approved 2026-12-07, `DEC-027`):
+043 → 044 → 045 → 046 → 049; 047 → 048;
+050 → 051 → 052 → 053 → 054 → 055; 056 → 057;
+058 needs 055 + 057; 059 needs 058; 060 needs 058 + 059; 061 needs 060.
+049 needs the shared secret (043), control keys (044) and framing (046).
+048 is independent of the RTSP chain. 052 lands the 32-byte `PayloadKey`
+before any RTP work; 056 decrypts, 057 moves the coordinator seam to the packet
+and payload key; 058 starts/stops the pipeline; 059 adds NTP; 060 wires the
+production server. TASK-061 is human-only and `S3` is not claimed until it runs.
+`TASK-043` is first; no task is `in-progress`.
 
 ## Blockers
 
@@ -174,11 +207,24 @@ G4. `Attempts` counts developer launches; three means escalate.
 
 ## Counts
 
-- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 11 total; 3 approved (FEAT-005, FEAT-006, FEAT-011 — FEAT-011 parked per DEC-026), 5 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009, FEAT-010)
-- tasks: 37 done (TASK-001..TASK-037) / 42 total; FEAT-006 complete at task level, not S3-ready; FEAT-011 parked: 4 approved (TASK-039..042), 1 blocked (TASK-038)
+- features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 12 total; 4 approved (FEAT-005, FEAT-006, FEAT-011 — parked per DEC-026, FEAT-012), 4 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009), 1 superseded (FEAT-010, folded into FEAT-012)
+- tasks: 37 done (TASK-001..TASK-037) / 61 total; FEAT-012 18 approved (TASK-043..060) + 1 proposed (TASK-061, human-only `S3`); FEAT-011 parked: 4 approved (TASK-039..042), 1 blocked (TASK-038)
 - blocked: 1 (TASK-038/QQ-013 — v2 parked per DEC-026; QA could not independently reproduce dev's 127/0 before the Mac dropped again; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
 
 ## Recent changes
+
+- 2026-12-07 — FEAT-012 opened and broken down under `DEC-027` (native AirPlay
+  2 transport): 18 approved atomic tasks TASK-043..060 plus human-only TASK-061
+  (`proposed`, owner `ba`). Scope: X25519/HKDF-SHA512/ChaCha20-Poly1305 secure
+  RTSP, `_hap._tcp` TXT and publication, binary-plist `SETUP` with
+  `Transport`/`Session`, the 32-byte `shk` payload key kept separate from
+  `StreamKey`, type-96 RTP decryption, pipeline start/stop, NTP responder and
+  real-device `S3`. FEAT-010 marked `superseded` and folded in; its file is
+  kept. No source, docs, qa or journal file edited; nothing set `in-progress`.
+  Counts: features 11 → 12 (4 approved, 4 proposed, 1 superseded), tasks 42 →
+  61 (37 done, 22 approved, 1 proposed, 1 blocked). Open device risks: `ci = 34`,
+  provisional `SETUP` port ownership/field names, and `SYNC`/PTP deferred until
+  a capture exists.
 
 - 2026-12-05 — FEAT-006 re-cut against the owner's real FairPlay
   (`DEC-022`/`DEC-026`): TASK-036 rewritten from the DEC-020 placeholder/DEC-016
