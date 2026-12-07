@@ -542,3 +542,42 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   on the critical path. FEAT-006 TASK-036/037 are likely stale: TASK-036 still
   describes the `.notImplemented` placeholder fallback, so PM must re-cut
   FEAT-006 against the real implementation before the next build task.
+
+## DEC-027 — Authorize native AirPlay 2 transport (FEAT-012)
+
+- date: 2026-12-07
+- status: accepted (owner directive: "continue with development until it all
+  works and i can connect the iphone 6s to apple tv with airplay 2", with the
+  Mac reachable again)
+- owner: ba
+- context: FEAT-006 is complete at task level (133/0) but cannot deliver `S3`:
+  RTSP `SETUP` still answers `501`, no transport is bound, the FairPlay `ekey`
+  result is discarded at the hands-off call site, and RTP payloads are not
+  decrypted. `SPIKE-003` established that finishing the owner's goal requires a
+  native AirPlay 2 transport feature, not more tasks inside FEAT-006, and asked
+  for explicit scope approval before cutting it.
+- decision: Open `FEAT-012` — native AirPlay 2 transport — and authorize PM to
+  cut it into atomic tasks, then run the normal build loop. Scope, all within
+  existing constraints and no new dependency:
+  1. HAP-secure RTSP channel after pair-verify (X25519/HKDF, ChaCha20-Poly1305,
+     `[2-byte LE length][ciphertext][16-byte tag]` framing, `X-Apple-HKP`).
+  2. `_hap._tcp` accessory advertisement alongside `_airplay._tcp`, with the
+     HAP TXT keys, so pairing and discovery work (absorbs FEAT-010).
+  3. RTSP `SETUP` (session and stream), `RECORD`, `FLUSH`, `TEARDOWN`,
+     `GET_PARAMETER`, `SET_PARAMETER`, `PAUSE`, `ANNOUNCE` as required by a
+     native AP2 sender, binary-plist bodies and a real `Transport`/`Session`
+     reply instead of `501`.
+  4. A 32-byte payload key (`shk`) obtained from `SETUP`, kept strictly separate
+     from the 16-byte FairPlay `StreamKey`. No conflation, no fake crypto.
+  5. ChaCha20-Poly1305 decryption of type-96 RTP payloads, wired through
+     `RTPReceiver` → `PlaybackCoordinator` → `ALACDecoder` → `AudioOutput`.
+  6. Timing: NTP responder / `SYNC` first; PTP only if a real Apple TV requires
+     it and evidence exists.
+  7. Real-device verification on the owner's iPhone 6s + Apple TV as the only
+     basis for an `S3` claim.
+- consequences: FEAT-012 becomes the active feature; FEAT-010 is folded into it
+  and FEAT-011 stays parked. FairPlay files remain hands-off under DEC-022
+  unless a later, explicit additive exception is recorded; the `ekey`-derived
+  key is not treated as the payload key. No task may claim `S3` without human
+  observation on the real hardware. The current `StreamKey` type stays as the
+  FairPlay artifact; a separate payload-key type is expected.
