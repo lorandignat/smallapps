@@ -10,18 +10,18 @@ reads it every cycle.
 
 | ID | Title | Slice (demoable outcome) | Status | Tasks |
 | --- | --- | --- | --- | --- |
-| FEAT-001 | Discoverable AirPlay 2 receiver | Launch the app: the Apple TV offers the phone as a speaker under the app's name, and port 7000 answers | approved | 10 |
-| FEAT-002 (done) | HAP crypto primitives | An SRP-3072 handshake completes between the accessory and a test client and both sides agree on a session key; TLV8 round-trips; an Ed25519 identity key persists across launches | approved | 5 |
+| FEAT-001 | Discoverable AirPlay 2 receiver | Launch the app: the Apple TV offers the phone as a speaker under the app's name, and port 7000 answers | x
+| FEAT-002 (done) | HAP crypto primitives | An SRP-3072 handshake completes between the accessory and a test client and both sides agree on a session key; TLV8 round-trips; an Ed25519 identity key persists across launches | x
 | FEAT-003 | HAP pairing endpoints and persistence | The Home app completes "Add Accessory" with the phone and lists it as a speaker, and the pairing survives an app restart | done | 6 done |
 | FEAT-004 | Configurable advertised name | The owner sets the advertised name in the app, and the Apple TV and Home app show that name instead of the default | proposed | 0 |
-| FEAT-005 | RTSP setup and FairPlay v3 key decryption | An Apple TV RTSP setup completes and FairPlay v3 yields the AES stream key; the phone speaker is still silent | approved | 7 |
-| FEAT-006 | Buffered ALAC playback on the phone speaker | With the AES key, a real Apple TV stream is NTP-timed, buffered, ALAC-decoded and heard on the phone's own speaker for 10 minutes without dropping, recovering from brief packet loss | approved | 9 (TASK-029..037) |
+| FEAT-005 | RTSP setup and FairPlay v3 key decryption | An Apple TV RTSP setup completes and FairPlay v3 yields the AES stream key; the phone speaker is still silent | x
+| FEAT-006 | Buffered ALAC playback on the phone speaker | With the AES key, a real Apple TV stream is NTP-timed, buffered, ALAC-decoded and heard on the phone's own speaker for 10 minutes without dropping, recovering from brief packet loss | x
 | FEAT-007 | Advertisement and listener recovery after a Wi-Fi change | The phone leaves and rejoins Wi-Fi, and the Apple TV offers it again within 30 seconds without relaunching the app | proposed | 0 |
 | FEAT-008 | Now-playing metadata and album artwork | While audio plays, the app shows the track's title, artist, album and artwork, updating as tracks change and clearing when the stream ends | proposed | 0 |
 | FEAT-009 | Audio-only mirroring (AAC-ELD, AAC-LC, ALAC) | With the Apple TV mirroring, its system audio plays on the phone speaker, and starting/stopping mirroring starts/stops the audio cleanly; no video | proposed | 0 |
 | FEAT-010 (superseded) | HAP accessory discovery (_hap._tcp) | Folded into FEAT-012 (`DEC-027`); the Home app path is delivered there | superseded | 0 |
 | FEAT-011 | FairPlay fp-setup v2 for Apple Music / iTunes RAOP senders | An Apple Music or iTunes RAOP sender completes an `FPLY 02` `fp-setup` exchange against the phone while existing `FPLY 03` replies stay byte-identical | approved (parked per DEC-026) | 5 |
-| FEAT-012 | Native AirPlay 2 transport | An Apple TV completes HAP-secure RTSP, `SETUP`/`RECORD`, timing, and the phone decrypts and plays the type-96 stream | approved | 19 (TASK-043..061) |
+| FEAT-012 | Native AirPlay 2 transport | An Apple TV completes HAP-secure RTSP, `SETUP`/`RECORD`, timing, and the phone decrypts and plays the type-96 stream | x
 
 FEAT-002/003 are increment 2 (`DEC-002`, pairable); FEAT-004 is the settings
 screen listed under "Also in v1" (`SPEC` §4), assigned to increment 2 by
@@ -79,28 +79,28 @@ broken down into TASK-043..061.
 | TASK-036 | FEAT-006 | Expose the real FairPlay stream key to the audio pipeline | done | 1 | PASS 2026-12-05 — qa/reports/TASK-036-review.md (3/0, 130/0) |
 | TASK-037 | FEAT-006 | Coordinate reception, decoding, playback | done | 1 | PASS 2026-12-05 — qa/reports/TASK-037-review.md (3/0, 133/0) |
 | TASK-038 | FEAT-011 | Add the v2 reply provenance notice | blocked | 2 | dev 127/0; QA re-run flaked, then Mac dropped; v2 parked (DEC-026) |
-| TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | approved | 0 | — |
-| TASK-040 | FEAT-011 | Echo the request version in the phase-2 reply header | approved | 0 | — |
-| TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | approved | 0 | — |
-| TASK-042 | FEAT-011 | Accept v2 handshake requests in PlayFairSession | approved | 0 | — |
+| TASK-039 | FEAT-011 | Add the v2 setup reply branch in fairplay_playfair.c | x
+| TASK-040 | FEAT-011 | Echo the request version in the phase-2 reply header | x
+| TASK-041 | FEAT-011 | Accept v2 setup requests in PlayFairSession | x
+| TASK-042 | FEAT-011 | Accept v2 handshake requests in PlayFairSession | x
 | TASK-043 | FEAT-012 | Derive the X25519 shared secret in pair-verify | done | 1 | PASS 2026-12-07 — qa/reports/TASK-043-review.md (5/0, 133/0) |
 | TASK-044 | FEAT-012 | Derive HAP control-channel keys with HKDF-SHA512 | done | 2 | PASS 2026-12-07 — qa/reports/TASK-044-review.md (135/0) |
-| TASK-045 | FEAT-012 | Frame HAP-secure payloads | in-review | 1 | dev: HAPSecureChannelTests 6/0, 139/0; QA dispatched |
-| TASK-046 | FEAT-012 | Maintain the HAP secure channel counters and buffering | approved | 0 | — |
-| TASK-047 | FEAT-012 | Build the `_hap._tcp` TXT record with setup hash | approved | 0 | — |
-| TASK-048 | FEAT-012 | Publish `_hap._tcp` alongside `_airplay._tcp` | approved | 0 | — |
-| TASK-049 | FEAT-012 | Switch RTSP to the HAP-secure channel after pair-verify | approved | 0 | — |
-| TASK-050 | FEAT-012 | Answer binary-plist SETUP with Transport/Session | approved | 0 | — |
-| TASK-051 | FEAT-012 | Route plist SETUP to the transport handler | approved | 0 | — |
-| TASK-052 | FEAT-012 | Add the 32-byte payload key from SETUP `shk` | approved | 0 | — |
-| TASK-053 | FEAT-012 | Answer RECORD, PAUSE, FLUSH, TEARDOWN | approved | 0 | — |
-| TASK-054 | FEAT-012 | Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE | approved | 0 | — |
-| TASK-055 | FEAT-012 | Route the session and parameter RTSP methods | approved | 0 | — |
-| TASK-056 | FEAT-012 | Decrypt type-96 RTP payloads with ChaCha20-Poly1305 | approved | 0 | — |
-| TASK-057 | FEAT-012 | Use the payload key in PlaybackCoordinator | approved | 0 | — |
-| TASK-058 | FEAT-012 | Start and stop the stream pipeline from SETUP/RECORD/TEARDOWN | approved | 0 | — |
-| TASK-059 | FEAT-012 | Answer NTP timing requests on the session timing port | approved | 0 | — |
-| TASK-060 | FEAT-012 | Wire the production RTSP session to the audio pipeline | approved | 0 | — |
+| TASK-045 | FEAT-012 | Frame HAP-secure payloads | done | 1 | PASS 2026-12-07 — qa/reports/TASK-045-review.md (139/0) |
+| TASK-046 | FEAT-012 | Maintain the HAP secure channel counters and buffering | x
+| TASK-047 | FEAT-012 | Build the `_hap._tcp` TXT record with setup hash | x
+| TASK-048 | FEAT-012 | Publish `_hap._tcp` alongside `_airplay._tcp` | x
+| TASK-049 | FEAT-012 | Switch RTSP to the HAP-secure channel after pair-verify | x
+| TASK-050 | FEAT-012 | Answer binary-plist SETUP with Transport/Session | x
+| TASK-051 | FEAT-012 | Route plist SETUP to the transport handler | x
+| TASK-052 | FEAT-012 | Add the 32-byte payload key from SETUP `shk` | x
+| TASK-053 | FEAT-012 | Answer RECORD, PAUSE, FLUSH, TEARDOWN | x
+| TASK-054 | FEAT-012 | Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE | x
+| TASK-055 | FEAT-012 | Route the session and parameter RTSP methods | x
+| TASK-056 | FEAT-012 | Decrypt type-96 RTP payloads with ChaCha20-Poly1305 | x
+| TASK-057 | FEAT-012 | Use the payload key in PlaybackCoordinator | x
+| TASK-058 | FEAT-012 | Start and stop the stream pipeline from SETUP/RECORD/TEARDOWN | x
+| TASK-059 | FEAT-012 | Answer NTP timing requests on the session timing port | x
+| TASK-060 | FEAT-012 | Wire the production RTSP session to the audio pipeline | x
 | TASK-061 | FEAT-012 | Observe S3 on the iPhone 6s and Apple TV | proposed | 0 | — |
 
 Dependency order for the build loop: 001 → 010 → 002 → 003 → 004 → 005 → 006 →

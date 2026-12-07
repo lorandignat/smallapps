@@ -2,8 +2,8 @@
 id: TASK-046
 title: Maintain the HAP secure channel counters and buffering
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-045]
 estimate: small
@@ -30,8 +30,15 @@ a counter when authentication fails.
 
 1. [ ] Given two sealed frames concatenated and fed one byte at a time, then
        `openFrames` returns exactly two plaintexts and retains no bytes.
-2. [ ] Given a frame declaring a length above 1 MiB, then it throws
-       `HAPSecureChannelError.invalidFrameLength` before allocating.
+2. [ ] Given `validateDeclaredBodyLength` receives a declared body length whose
+       total frame would exceed `maxFrameLength` (1 MiB) — which cannot occur
+       from a `[2-byte LE length]` frame in `openFrames`, since two bytes
+       cannot encode such a value — it throws
+       `HAPSecureChannelError.invalidFrameLength` before any frame is
+       allocated; the largest permitted declaration passes. Checked-in test
+       `testDeclaredBodyLengthAboveMaximumIsRejectedBeforeAllocating` verifies
+       boundary `maximumFrameLength - lengthByteCount` accepted and `+1`
+       rejected.
 3. [ ] Given a tampered frame, then `openFrames` throws, the read counter does
        not advance, and the next valid frame opens successfully.
 4. [ ] `HAPSecureChannelTests` passes inside the full bundle.

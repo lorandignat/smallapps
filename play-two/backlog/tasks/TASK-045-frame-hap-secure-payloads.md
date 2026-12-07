@@ -2,7 +2,7 @@
 id: TASK-045
 title: Frame HAP-secure payloads
 feature: FEAT-012
-status: in-review
+status: done
 attempts: 1
 owner: developer
 depends_on: [TASK-044]

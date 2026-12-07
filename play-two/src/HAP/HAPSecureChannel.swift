@@ -5,6 +5,9 @@ import Foundation
 enum HAPSecureChannelError: Error, Equatable {
     /// A frame is not a complete, well-formed secure frame.
     case invalidFrame
+
+    /// A frame declares a total length above `maxFrameLength`.
+    case invalidFrameLength
 }
 
 /// HAP control-channel key derivation (TASK-044) and framed encryption (TASK-045).
@@ -40,6 +43,9 @@ final class HAPSecureChannel {
     /// Number of bytes in the authentication tag.
     private static let tagByteCount = 16
 
+    /// Maximum total frame length, including the length field.
+    private static let maxFrameLength = 1 << 20
+
     /// Key for accessory→controller traffic; used to seal outbound frames.
     private let readKey: SymmetricKey
 
@@ -51,6 +57,9 @@ final class HAPSecureChannel {
 
     /// Next write nonce counter, encoded little-endian in `nonceByteCount` bytes.
     private var writeCounter = [UInt8](repeating: 0, count: HAPSecureChannel.nonceByteCount)
+
+    /// Bytes received but not yet consumed as complete frames.
+    private var receiveBuffer = Data()
 
     /// Creates a per-connection channel with independent read/write directions.
     init(readKey: Data, writeKey: Data) {
@@ -110,6 +119,44 @@ final class HAPSecureChannel {
 
         incrementLittleEndianCounter(&readCounter)
         return plaintext
+    }
+
+    /// Opens every complete frame in `data`, retaining an incomplete suffix.
+    ///
+    /// Complete frames are removed from the receive buffer before opening.
+    /// Authentication failure does not advance the read counter.
+    func openFrames(_ data: Data) throws -> [Data] {
+        receiveBuffer.append(contentsOf: data)
+
+        var plaintexts: [Data] = []
+
+        while receiveBuffer.count >= Self.lengthByteCount {
+            let declaredBodyLength =
+                Int(receiveBuffer[receiveBuffer.startIndex]) |
+                (Int(receiveBuffer[receiveBuffer.index(after: receiveBuffer.startIndex)]) << 8)
+            let totalLength = declaredBodyLength + Self.lengthByteCount
+
+            try Self.validateDeclaredBodyLength(declaredBodyLength)
+
+            guard receiveBuffer.count >= totalLength else { break }
+
+            let startIndex = receiveBuffer.startIndex
+            let endIndex = receiveBuffer.index(startIndex, offsetBy: totalLength)
+            let frame = Data(receiveBuffer[startIndex..<endIndex])
+            receiveBuffer.removeSubrange(startIndex..<endIndex)
+
+            let plaintext = try open(frame)
+            plaintexts.append(plaintext)
+        }
+
+        return plaintexts
+    }
+
+    /// Rejects a declared body length whose complete frame exceeds `maxFrameLength`.
+    static func validateDeclaredBodyLength(_ declaredBodyLength: Int) throws {
+        if declaredBodyLength + Self.lengthByteCount > Self.maxFrameLength {
+            throw HAPSecureChannelError.invalidFrameLength
+        }
     }
 
     /// Increments a little-endian counter byte array in place, wrapping at its full width.

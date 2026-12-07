@@ -117,7 +117,84 @@ final class HAPSecureChannelTests: XCTestCase {
         XCTAssertEqual(openedIncomingSecond, plaintext)
     }
 
+    // MARK: - TASK-046 — buffered streaming frames
+
+    func testOpenFramesReturnsConcatenatedFramesFedOneByteAtATimeAndDrainsBuffer() throws {
+        let key = testKey()
+        let sender = HAPSecureChannel(readKey: key, writeKey: key)
+        let receiver = HAPSecureChannel(readKey: key, writeKey: key)
+        let firstPlaintext = Data("hello".utf8)
+        let secondPlaintext = Data("world".utf8)
+
+        let firstFrame = try sender.seal(firstPlaintext)
+        let secondFrame = try sender.seal(secondPlaintext)
+        var concatenated = firstFrame
+        concatenated.append(secondFrame)
+
+        var opened: [Data] = []
+        for byte in concatenated {
+            opened.append(contentsOf: try receiver.openFrames(Data([byte])))
+        }
+
+        XCTAssertEqual(opened, [firstPlaintext, secondPlaintext])
+        XCTAssertEqual(receiveBufferByteCount(receiver), 0)
+    }
+
+    func testDeclaredBodyLengthAboveMaximumIsRejectedBeforeAllocating() throws {
+        let maximumFrameLength = 1 << 20
+        let lengthByteCount = 2
+
+        XCTAssertNoThrow(try HAPSecureChannel.validateDeclaredBodyLength(maximumFrameLength - lengthByteCount))
+
+        XCTAssertThrowsError(
+            try HAPSecureChannel.validateDeclaredBodyLength(maximumFrameLength - lengthByteCount + 1)
+        ) { error in
+            XCTAssertEqual(error as? HAPSecureChannelError, .invalidFrameLength)
+        }
+    }
+
+    func testOpenFramesTamperedFrameThrowsWithoutAdvancingReadCounterAndNextValidFrameOpens() throws {
+        let key = testKey()
+        let sender = HAPSecureChannel(readKey: key, writeKey: key)
+        let receiver = HAPSecureChannel(readKey: key, writeKey: key)
+        let plaintext = Data("hello".utf8)
+        let validFrame = try sender.seal(plaintext)
+
+        var tamperedFrame = validFrame
+        let lastTagByte = tamperedFrame.index(before: tamperedFrame.endIndex)
+        tamperedFrame[lastTagByte] ^= 1
+
+        XCTAssertThrowsError(try receiver.openFrames(tamperedFrame)) { error in
+            XCTAssertNotEqual(error as? HAPSecureChannelError, .invalidFrameLength)
+        }
+        XCTAssertEqual(receiveBufferByteCount(receiver), 0)
+
+        let opened = try receiver.openFrames(validFrame)
+        XCTAssertEqual(opened, [plaintext])
+    }
+
+    func testOpenFramesReadAndWriteCountersRemainIndependentPerDirection() throws {
+        let key = testKey()
+        let channel = HAPSecureChannel(readKey: key, writeKey: key)
+        let peer = HAPSecureChannel(readKey: key, writeKey: key)
+        let plaintext = Data("hello".utf8)
+
+        let inbound = try peer.seal(plaintext)
+        XCTAssertEqual(try channel.openFrames(inbound), [plaintext])
+
+        let outbound = try channel.seal(plaintext)
+        let peerOpened = try peer.openFrames(outbound)
+        XCTAssertEqual(peerOpened, [plaintext])
+    }
+
     // MARK: - Helpers
+
+    /// Returns the number of buffered inbound bytes, inspecting private test state.
+    private func receiveBufferByteCount(_ channel: HAPSecureChannel) -> Int {
+        let child = Mirror(reflecting: channel).children.first { $0.label == "receiveBuffer" }
+        guard let data = child?.value as? Data else { return -1 }
+        return data.count
+    }
 
     /// Returns deterministic non-secret key bytes for tests; never logs key material.
     private func testKey() -> Data {
