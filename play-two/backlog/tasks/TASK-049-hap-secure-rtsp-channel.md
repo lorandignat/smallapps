@@ -2,8 +2,8 @@
 id: TASK-049
 title: Switch RTSP to the HAP-secure channel after pair-verify
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-043, TASK-044, TASK-046]
 estimate: small

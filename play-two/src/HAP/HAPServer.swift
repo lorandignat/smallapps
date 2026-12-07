@@ -34,6 +34,10 @@ final class HAPServer {
     /// ephemeral public key.
     var pairVerifySession: HAPPairVerify.Session?
 
+    /// Control-channel keys armed after a verified `POST /pair-verify`
+    /// exchange; `nil` while connections remain plaintext.
+    var controlKeys: HAPSecureChannel.ControlKeys?
+
     /// Creates a server reading the accessory facts and the pairing state
     /// from `pairingStore` (TASK-017); `pairSetup` on this server carries
     /// the exchange state from the first `POST /pair-setup` (TASK-018).
@@ -196,6 +200,7 @@ final class HAPServer {
                 ) else {
                 return Response(status: 400, body: Data("Bad Request".utf8))
             }
+            controlKeys = session.controlKeys
             return Response(
                 status: 200,
                 body: TLV8.encode([

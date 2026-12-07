@@ -40,6 +40,30 @@ final class RTSPRouter {
                 if let data, !data.isEmpty {
                     received.append(data)
                 }
+                if !received.isEmpty {
+                    let detection = self.requestStartDetection(in: received)
+                    if detection == .hap {
+                        guard let controlKeys = self.server.controlKeys else {
+                            connection.cancel()
+                            return
+                        }
+                        self.handleSecureRTSP(
+                            received: received,
+                            on: connection,
+                            isComplete: isComplete,
+                            controlKeys: controlKeys
+                        )
+                        return
+                    }
+                    if self.server.controlKeys != nil, detection == .needMore {
+                        if isComplete || data == nil {
+                            connection.cancel()
+                        } else {
+                            receiveMore()
+                        }
+                        return
+                    }
+                }
                 guard let lineEnd = self.requestLineEnd(in: received) else {
                     if isComplete || data == nil {
                         // No complete request line: neither valid RTSP nor valid HTTP.
@@ -71,6 +95,66 @@ final class RTSPRouter {
             }
         }
         receiveMore()
+    }
+
+    // MARK: - HAP-secure RTSP
+
+    private func handleSecureRTSP(
+        received initialReceived: Data,
+        on connection: NWConnection,
+        isComplete: Bool,
+        controlKeys: HAPSecureChannel.ControlKeys
+    ) {
+        var rtspBuffer = Data()
+        var complete = isComplete
+        let state = ConnectionState()
+        let channel = HAPSecureChannel(readKey: controlKeys.readKey, writeKey: controlKeys.writeKey)
+
+        func readNextRequest() {
+            if let frame = RTSPRequest.parseFrame(rtspBuffer) {
+                rtspBuffer.removeSubrange(..<frame.consumedBytes)
+                respondRTSP(to: frame.request, state: state, on: connection, secureChannel: channel) {
+                    readNextRequest()
+                }
+                return
+            }
+            if complete {
+                connection.cancel()
+                return
+            }
+            receiveMore()
+        }
+
+        func consume(_ incoming: Data) {
+            do {
+                let plaintextChunks = try channel.openFrames(incoming)
+                for plaintext in plaintextChunks {
+                    rtspBuffer.append(plaintext)
+                }
+            } catch {
+                connection.cancel()
+                return
+            }
+            readNextRequest()
+        }
+
+        func receiveMore() {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { data, _, done, error in
+                guard error == nil else {
+                    connection.cancel()
+                    return
+                }
+                if let data, !data.isEmpty {
+                    complete = done
+                    consume(data)
+                } else {
+                    complete = done
+                    consume(Data())
+                }
+            }
+        }
+
+        consume(initialReceived)
     }
 
     // MARK: - RTSP
@@ -125,6 +209,7 @@ final class RTSPRouter {
         to request: RTSPRequest,
         state: ConnectionState,
         on connection: NWConnection,
+        secureChannel: HAPSecureChannel? = nil,
         completion: @escaping () -> Void
     ) {
         let payload: Data
@@ -138,8 +223,20 @@ final class RTSPRouter {
             payload = RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
         }
 
+        let response: Data
+        if let secureChannel {
+            do {
+                response = try secureChannel.seal(payload)
+            } catch {
+                connection.cancel()
+                return
+            }
+        } else {
+            response = payload
+        }
+
         connection.send(
-            content: payload,
+            content: response,
             contentContext: .defaultMessage,
             isComplete: false,
             completion: .contentProcessed { error in
@@ -274,6 +371,58 @@ final class RTSPRouter {
     }
 
     // MARK: - Request line
+
+    /// What can be told about a request start from the bytes received so far.
+    private enum RequestStartDetection {
+        case needMore
+        case plaintext
+        case hap
+        case invalid
+    }
+
+    /// Classifies a request start, including a plausible HAP secure frame. The
+    /// two-byte little-endian length includes the ciphertext and 16-byte tag,
+    /// matching `HAPSecureChannel`.
+    private func requestStartDetection(in data: Data) -> RequestStartDetection {
+        let bytes = [UInt8](data)
+        guard !bytes.isEmpty else { return .needMore }
+
+        let hapCandidate: Bool
+        if bytes.count >= 2 {
+            let bodyLength = Int(bytes[0]) | (Int(bytes[1]) << 8)
+            let totalLength = bodyLength + 2
+            hapCandidate = bodyLength >= 16 && totalLength <= 1_048_576
+        } else {
+            hapCandidate = false
+        }
+
+        var index = 0
+        while index < bytes.count {
+            let byte = bytes[index]
+
+            if byte == 0x0D { // CR
+                guard index + 1 < bytes.count else { return .needMore }
+                guard bytes[index + 1] == 0x0A else { return hapCandidate ? .hap : .invalid } // LF
+                let line = String(decoding: bytes[..<index], as: UTF8.self)
+                return plaintextRequestLineDetection(line: line, hapCandidate: hapCandidate)
+            }
+            if byte == 0x0A { return hapCandidate ? .hap : .invalid } // bare LF
+            if byte < 0x20 || byte > 0x7E { return hapCandidate ? .hap : .invalid }
+
+            index += 1
+        }
+
+        return .needMore
+    }
+
+    /// Checks a complete first line once its `\r\n` terminator has arrived.
+    private func plaintextRequestLineDetection(line: String, hapCandidate: Bool) -> RequestStartDetection {
+        let parts = line.split(separator: " ", omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return hapCandidate ? .hap : .invalid }
+        let version = String(parts[2])
+        if version == "RTSP/1.0" || version == "HTTP/1.1" { return .plaintext }
+        return hapCandidate ? .hap : .invalid
+    }
 
     /// The index of the first `\r\n` in `data`, or nil when no complete line
     /// is present yet. Detection uses the request line only.

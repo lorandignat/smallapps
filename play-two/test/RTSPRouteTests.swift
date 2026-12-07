@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 import Network
@@ -95,12 +96,106 @@ final class RTSPRouteTests: XCTestCase {
         stop(listener)
     }
 
+    // MARK: - HAP-secure RTSP
+
+    func testPairVerifiedHAPSecureFramedOptionsReturnsSealedRTSPResponse() throws {
+        let pairVerified = try makePairVerifiedServer()
+        defer { pairVerified.store.delete() }
+        let server = pairVerified.server
+        let keys = pairVerified.keys
+
+        let (listener, connection) = try startRouter(server: server)
+        defer { connection.cancel() }
+
+        let clientChannel = HAPSecureChannel(readKey: keys.writeKey, writeKey: keys.readKey)
+        let request = Data("OPTIONS * RTSP/1.0\r\nCSeq: 9\r\n\r\n".utf8)
+        let framedRequest = try clientChannel.seal(request)
+        let framedResponse = try exchangeSecure(framedRequest, over: connection)
+        let response = try clientChannel.open(framedResponse)
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(
+            text.hasPrefix("RTSP/1.0 200 OK\r\n"),
+            "HAP-framed OPTIONS must answer a sealed RTSP/1.0 200 OK, got: \(text)"
+        )
+        XCTAssertTrue(text.contains("CSeq: 9\r\n"), "sealed RTSP response must echo CSeq: 9, got: \(text)")
+    }
+
+    func testSameHAPFramedBytesWithoutControlKeysCancelWithoutResponse() throws {
+        let pairVerified = try makePairVerifiedServer()
+        defer { pairVerified.store.delete() }
+        let keys = pairVerified.keys
+
+        let senderChannel = HAPSecureChannel(readKey: keys.writeKey, writeKey: keys.readKey)
+        let request = Data("OPTIONS * RTSP/1.0\r\nCSeq: 9\r\n\r\n".utf8)
+        let framedRequest = try senderChannel.seal(request)
+
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+        try sendCancelledWithoutResponse(framedRequest, over: connection)
+        stop(listener)
+    }
+
+    func testPairVerifiedServerStillAnswersUnframedPlaintextRTSP() throws {
+        let pairVerified = try makePairVerifiedServer()
+        defer { pairVerified.store.delete() }
+        let (listener, connection) = try startRouter(server: pairVerified.server)
+        defer { connection.cancel() }
+
+        let response = try send(
+            "OPTIONS * RTSP/1.0\r\nCSeq: 11\r\n\r\n",
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("RTSP/1.0 200 OK\r\n"), "plaintext RTSP must remain available, got: \(text)")
+        XCTAssertTrue(text.contains("CSeq: 11\r\n"), "plaintext RTSP response must echo CSeq, got: \(text)")
+    }
+
+    func testFreshRouterAnswersPlaintextHTTPInfo() throws {
+        let (listener, connection) = try startRouter()
+
+        let response = try send(
+            "GET /info HTTP/1.1\r\nContent-Length: 0\r\n\r\n",
+            over: connection
+        )
+        stop(listener)
+        connection.cancel()
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(text.contains("HTTP/1.1 200"), "plaintext HTTP/1.1 GET /info must answer 200, got: \(text)")
+    }
+
+    func testHAPSecureFramedOptionsReassemblesAcrossChunks() throws {
+        let pairVerified = try makePairVerifiedServer()
+        defer { pairVerified.store.delete() }
+        let keys = pairVerified.keys
+        let (listener, connection) = try startRouter(server: pairVerified.server)
+        defer { connection.cancel() }
+
+        let clientChannel = HAPSecureChannel(readKey: keys.writeKey, writeKey: keys.readKey)
+        let requestPrefix = "OPTIONS * RTSP/1.0\r\nCSeq: 9\r\nX-Pad: "
+        let requestSuffix = "\r\n\r\n"
+        let padCount = 8255 - requestPrefix.count - requestSuffix.count
+        let request = Data((requestPrefix + String(repeating: "x", count: padCount) + requestSuffix).utf8)
+        let framedRequest = try clientChannel.seal(request)
+        let chunks = framedRequest.map { Data([$0]) }
+        let framedResponse = try exchangeSecureChunks(chunks, over: connection)
+        let response = try clientChannel.open(framedResponse)
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("RTSP/1.0 200 OK\r\n"), "chunked HAP frame must answer, got: \(text)")
+        XCTAssertTrue(text.contains("CSeq: 9\r\n"), "chunked HAP response must echo CSeq, got: \(text)")
+    }
+
     // MARK: - Live helpers
 
     /// Starts a router-backed listener on a free ephemeral port and returns a
     /// connected client connection. The router owns HTTP and RTSP dispatch.
-    private func startRouter() throws -> (NWListenerOwner, NWConnection) {
-        let server = HAPServer()
+    private func startRouter(server: HAPServer = HAPServer()) throws -> (NWListenerOwner, NWConnection) {
         let router = RTSPRouter(server: server)
         let listener = ReceiverListener(port: try freePort())
         listener.connectionHandler = router.handle
@@ -180,6 +275,158 @@ final class RTSPRouteTests: XCTestCase {
         lock.lock()
         defer { lock.unlock() }
         return data
+    }
+
+    /// Sends one HAP-framed request and reads one complete HAP-framed response.
+    private func exchangeSecure(_ request: Data, over connection: NWConnection) throws -> Data {
+        try exchangeSecureChunks([request], over: connection)
+    }
+
+    /// Sends HAP-framed request chunks in order and reads one complete HAP-framed response.
+    private func exchangeSecureChunks(_ chunks: [Data], over connection: NWConnection) throws -> Data {
+        let semaphore = DispatchSemaphore(value: 0)
+        let lock = NSLock()
+        var data = Data()
+        var responseComplete = false
+
+        func receiveMore() {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { chunk, _, _, _ in
+                lock.lock()
+                if let chunk, !chunk.isEmpty {
+                    data.append(chunk)
+                }
+                responseComplete = self.completeHAPFrame(in: data) != nil
+                let finished = responseComplete
+                lock.unlock()
+                if finished {
+                    semaphore.signal()
+                } else {
+                    receiveMore()
+                }
+            }
+        }
+        receiveMore()
+
+        for chunk in chunks {
+            connection.send(
+                content: chunk,
+                contentContext: .defaultMessage,
+                isComplete: false,
+                completion: .contentProcessed { _ in }
+            )
+        }
+        XCTAssertEqual(
+            semaphore.wait(timeout: .now() + 5),
+            .success,
+            "the router never answered the HAP-framed request"
+        )
+        lock.lock()
+        defer { lock.unlock() }
+        return completeHAPFrame(in: data) ?? data
+    }
+
+    /// Returns the first complete `[2-byte LE length][ciphertext][16-byte tag]` frame.
+    private func completeHAPFrame(in data: Data) -> Data? {
+        guard data.count >= 2 else { return nil }
+        let bytes = [UInt8](data)
+        let bodyLength = Int(bytes[0]) | (Int(bytes[1]) << 8)
+        let totalLength = bodyLength + 2
+        guard data.count >= totalLength else { return nil }
+        return Data(data.prefix(totalLength))
+    }
+
+    /// Asserts that `request` ends the connection without any response bytes.
+    private func sendCancelledWithoutResponse(_ request: Data, over connection: NWConnection) throws {
+        let semaphore = DispatchSemaphore(value: 0)
+        let lock = NSLock()
+        var response = Data()
+        var terminal = false
+
+        func receiveMore() {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { chunk, _, isComplete, error in
+                lock.lock()
+                if let chunk, !chunk.isEmpty {
+                    response.append(chunk)
+                }
+                let hasResponse = !response.isEmpty
+                let connectionEnded = isComplete || error != nil || chunk == nil
+                terminal = hasResponse || connectionEnded
+                let finished = terminal
+                lock.unlock()
+                if finished {
+                    semaphore.signal()
+                } else {
+                    receiveMore()
+                }
+            }
+        }
+        receiveMore()
+
+        connection.send(
+            content: request,
+            contentContext: .defaultMessage,
+            isComplete: false,
+            completion: .contentProcessed { _ in }
+        )
+
+        XCTAssertEqual(semaphore.wait(timeout: .now() + 5), .success, "connection was neither answered nor cancelled")
+        lock.lock()
+        defer { lock.unlock() }
+        XCTAssertTrue(response.isEmpty, "no plaintext response may be sent for framed bytes without keys; got \(response)")
+        XCTAssertTrue(terminal, "connection must be cancelled or closed")
+    }
+
+    /// Runs a real pair-verify exchange on a fresh server; returns matching
+    /// controller-side keys derived from the same X25519 shared secret.
+    private func makePairVerifiedServer() throws -> (
+        server: HAPServer,
+        keys: HAPSecureChannel.ControlKeys,
+        store: HAPPairingStore
+    ) {
+        let salt = Data(repeating: 0x5A, count: 16)
+        let store = HAPPairingStore(service: "com.lorand.playtwo.rtsp-secure.\(UUID().uuidString)")
+        store.save(record: HAPPairingStore.Record(
+            salt: salt,
+            verifier: Data(repeating: 2, count: 384),
+            paired: false
+        ))
+        let server = HAPServer(pairingStore: store)
+
+        let ephemeral = Curve25519.KeyAgreement.PrivateKey()
+        let clientA = ephemeral.publicKey.rawRepresentation
+        let response1 = server.route(HAPServer.Request(
+            method: "POST",
+            path: "/pair-verify",
+            body: TLV8.encode([TLV8Entry(type: 1, value: clientA)])
+        ))
+        XCTAssertEqual(response1.status, 200, "pair-verify request 1 must start a real exchange")
+        let serverB: Data = try XCTUnwrap(
+            TLV8.decode(response1.body)?.first(where: { $0.type == 2 })?.value,
+            "pair-verify request 1 must return accessory ephemeral key"
+        )
+
+        var proofInput = Data()
+        proofInput.append(contentsOf: clientA)
+        proofInput.append(contentsOf: serverB)
+        proofInput.append(contentsOf: AccessoryIdentity.shared.publicKey)
+        proofInput.append(contentsOf: salt)
+        let clientT = SRP.sha512(proofInput)
+
+        let response2 = server.route(HAPServer.Request(
+            method: "POST",
+            path: "/pair-verify",
+            body: TLV8.encode([TLV8Entry(type: 4, value: clientT)])
+        ))
+        XCTAssertEqual(response2.status, 200, "pair-verify request 2 must verify the real proof")
+
+        let accessoryPublicKey = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: serverB)
+        let sharedSecret = try ephemeral.sharedSecretFromKeyAgreement(with: accessoryPublicKey)
+        let sharedSecretData = sharedSecret.withUnsafeBytes { Data($0) }
+        let keys = HAPSecureChannel.deriveControlKeys(sharedSecret: sharedSecretData)
+        let armedKeys = try XCTUnwrap(server.controlKeys, "server control keys must be armed after pair-verify")
+        XCTAssertEqual(armedKeys, keys, "controller and accessory derive matching keys from pair-verify")
+
+        return (server, keys, store)
     }
 
     private func rtspRequest(method: String, target: String, cseq: Int, body: Data) -> Data {
