@@ -2,7 +2,7 @@
 id: TASK-043
 title: Derive the X25519 shared secret in pair-verify
 feature: FEAT-012
-status: in-review
+status: done
 attempts: 1
 owner: developer
 depends_on: []

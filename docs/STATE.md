@@ -3,9 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-12-07 · **Active project:** `play-two`
-**Mode:** build — Apple TV native AP2 (DEC-027 / FEAT-012); developer on
-deepseek-v4.1-flash-free, other subagents on big-pickle, fall back to
-seaglass-alpha-free on all roles when deepseek quota is exhausted
+**Mode:** build — FEAT-012 native AP2; TASK-043 done (133/0), TASK-044 next; developer deepseek, others big-pickle, fallback seaglass
 **Shared toolchain:** git under `.tooling/`
 
 ## Status

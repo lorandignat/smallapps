@@ -26,8 +26,10 @@ final class HAPPairVerify {
     /// 32 bytes) is the route's answer. Request 2 — the client proof `T`
     /// (TLV type 4) — verifies against `H(A_e ‖ B_e ‌‌‖ accessoryPublicKey ‌‌‖
     /// salt)`; on success `proof` is the server proof
-    /// `H(A_e ‖ B_e ‌‌‖ accessoryPublicKey ‌‌‖ T)` (TLV type 3) and `key` is
-    /// armed; on failure the route answers 400 and nothing is armed.
+    /// `H(A_e ‖ B_e ‌‌‖ accessoryPublicKey ‌‌‖ T)` (TLV type 3), `key` is
+    /// armed and `sharedSecret` is the X25519 shared secret between the
+    /// accessory ephemeral key and `A_e`; on failure the route answers 400
+    /// and nothing is armed.
     final class Session {
 
         /// The accessory's ephemeral public key `B_e` — the route answers
@@ -42,6 +44,11 @@ final class HAPPairVerify {
         /// armed on request 2, `nil` until then.
         var key: Data?
 
+        /// The X25519 shared secret between the accessory ephemeral private
+        /// key and the client ephemeral public key `A_e` — derived on
+        /// request 2, `nil` until a proof verifies.
+        var sharedSecret: Data?
+
         /// The client's ephemeral public key `A_e` from request 1 — the
         /// `A_e` of the two digests; held for request 2's verification.
         private let a: Data
@@ -51,8 +58,21 @@ final class HAPPairVerify {
 
         /// Creates the session for request 1: generates the accessory
         /// ephemeral key pair, keeps `clientA`, and derives `b`.
-        init(clientA: Data) {
-            ephemeral = Curve25519.KeyAgreement.PrivateKey()
+        convenience init(clientA: Data) {
+            self.init(clientA: clientA, ephemeral: Curve25519.KeyAgreement.PrivateKey())
+        }
+
+        /// Creates the session for request 1 with a caller-supplied accessory
+        /// ephemeral private key, so a known-answer test is deterministic.
+        convenience init(clientA: Data, ephemeralPrivateKey: Data) throws {
+            try self.init(
+                clientA: clientA,
+                ephemeral: Curve25519.KeyAgreement.PrivateKey(rawRepresentation: ephemeralPrivateKey)
+            )
+        }
+
+        private init(clientA: Data, ephemeral: Curve25519.KeyAgreement.PrivateKey) {
+            self.ephemeral = ephemeral
             a = clientA
             b = Data(ephemeral.publicKey.rawRepresentation)
             proof = Data()
@@ -76,6 +96,10 @@ final class HAPPairVerify {
             proofInput.append(contentsOf: clientT)
             proof = SRP.sha512(proofInput)
             key = Data(clientT.prefix(32))
+            if let clientPublicKey = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: a),
+               let agreement = try? ephemeral.sharedSecretFromKeyAgreement(with: clientPublicKey) {
+                sharedSecret = agreement.withUnsafeBytes { Data($0) }
+            }
             return proof
         }
 

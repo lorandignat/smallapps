@@ -98,6 +98,41 @@ final class HAPPairVerifyTests: XCTestCase {
         XCTAssertEqual(response.status, 400, "a tampered proof must answer 400")
         XCTAssertNil(session.key, "a tampered proof must arm nothing")
         XCTAssertTrue(session.proof.isEmpty, "a tampered proof must set no server proof")
+        XCTAssertNil(session.sharedSecret, "a tampered proof must derive no shared secret")
+    }
+
+    // MARK: - Criterion 1 — a verified proof derives the X25519 shared secret
+
+    /// The RFC 7748 §6.1 vector: the client public key is Bob's, the
+    /// accessory ephemeral private key is Alice's, so the shared secret is
+    /// the RFC's `K`. A valid proof derives it into `sharedSecret`.
+    func testVerifiedProofDerivesTheX25519SharedSecret() throws {
+        let clientA = hexData("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")
+        let ephemeralPrivateKey = hexData(
+            "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"
+        )
+        let salt = Data(repeating: 0x5A, count: 16)
+        let session = try HAPPairVerify.Session(
+            clientA: clientA,
+            ephemeralPrivateKey: ephemeralPrivateKey
+        )
+        XCTAssertNil(session.sharedSecret, "the shared secret is derived only on request 2")
+
+        let clientT = proofFor(clientA: clientA, bE: session.b, salt: salt)
+        let serverProof = try XCTUnwrap(
+            session.verify(
+                clientT: clientT,
+                accessoryPublicKey: AccessoryIdentity.shared.publicKey,
+                salt: salt
+            ),
+            "a valid proof must verify"
+        )
+        XCTAssertEqual(serverProof.count, 64, "the server proof is a SHA-512 digest")
+        XCTAssertEqual(
+            session.sharedSecret,
+            hexData("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"),
+            "the shared secret is X25519(accessory ephemeral private, client A_e)"
+        )
     }
 
     // MARK: - Criterion 4a — the sealed session round trips
@@ -141,6 +176,18 @@ final class HAPPairVerifyTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Decodes a lowercase hex string into bytes.
+    private func hexData(_ hex: String) -> Data {
+        var data = Data(capacity: hex.count / 2)
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            data.append(UInt8(hex[index..<next], radix: 16)!)
+            index = next
+        }
+        return data
+    }
 
     /// The client proof `T = H(A_e ‖ B_e ‌‌‖ AccessoryIdentity.shared.publicKey ‌‌‖ salt)`
     /// — what the phone sends as TLV type 4 on request 2.
