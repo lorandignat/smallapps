@@ -3,7 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-12-07 · **Active project:** `play-two`
-**Mode:** build — FEAT-012 native AP2; TASK-043 done (133/0), TASK-044 next; developer deepseek, others big-pickle, fallback seaglass
+**Mode:** paused break — FEAT-012 TASK-051 done; 179/0; TASK-052 next; seaglass on all
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
