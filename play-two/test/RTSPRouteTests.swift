@@ -96,6 +96,120 @@ final class RTSPRouteTests: XCTestCase {
         stop(listener)
     }
 
+    // MARK: - TASK-051 plist SETUP routing
+
+    func testType96PlistSetupWithoutEkeyAnswers200WithSession() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        let body = try binaryPlist(["streams": [["type": 96]]])
+        let response = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 4, body: body),
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("RTSP/1.0 200 OK\r\n"), "type-96 plist SETUP must answer 200 OK, got: \(text)")
+        XCTAssertTrue(
+            text.contains("Session: \(RTSPTransportSession.sessionID)\r\n"),
+            "type-96 plist SETUP must answer Session: \(RTSPTransportSession.sessionID), got: \(text)"
+        )
+        XCTAssertTrue(text.contains("Content-Length: "), "response must carry Content-Length, got: \(text)")
+    }
+
+    func testStreamEkey72BytePlistSetupAnswers501FairPlayUnchanged() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        var setup = Data(count: 16)
+        setup[4] = 0x03
+        setup[14] = 0x00
+        let setupResponse = try exchange(
+            rtspRequest(method: "POST", target: "/fp-setup", cseq: 1, body: setup),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: setupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+
+        var handshake = Data(count: 164)
+        handshake[4] = 0x03
+        let handshakeResponse = try exchange(
+            rtspRequest(method: "POST", target: "/fp-setup", cseq: 2, body: handshake),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: handshakeResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+
+        let plist = try binaryPlist(["streams": [["ekey": Data(count: 72)]]])
+        let keySetupResponse = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 3, body: plist),
+            over: connection
+        )
+        stop(listener)
+
+        XCTAssertTrue(
+            String(decoding: keySetupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 501 Not Implemented\r\n"),
+            "stream ekey SETUP must reach handleFairPlaySetup unchanged, got: \(String(decoding: keySetupResponse, as: UTF8.self))"
+        )
+    }
+
+    func testSetupWithBodyThatIsNeitherPlistNorEkeyAnswers400NotCrash() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        let response = try exchange(
+            rtspRequest(
+                method: "SETUP",
+                target: "rtsp://127.0.0.1/stream",
+                cseq: 5,
+                body: Data("definitely not a plist".utf8)
+            ),
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("RTSP/1.0 400 Bad Request\r\n"), "invalid SETUP must answer 400, got: \(text)")
+        XCTAssertFalse(text.contains("Session: "), "invalid SETUP must not carry Session, got: \(text)")
+    }
+
+    func testEkeyKeyWithInvalidShapeStillRoutesFairPlayNotTransport() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        let body = try binaryPlist([
+            "ekey": "not key material",
+            "streams": [["type": 96]],
+        ])
+        let response = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 6, body: body),
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(
+            text.hasPrefix("RTSP/1.0 400 Bad Request\r\n"),
+            "ekey key presence must route FairPlay, which rejects invalid shape; got: \(text)"
+        )
+        XCTAssertFalse(text.contains("Session: \(RTSPTransportSession.sessionID)"), "must not reach transport, got: \(text)")
+    }
+
+    func testEkeyKeyWithInvalidShapeInStreamStillRoutesFairPlayNotTransport() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        let body = try binaryPlist(["streams": [["type": 96, "ekey": 42]]])
+        let response = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 7, body: body),
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("RTSP/1.0 400 Bad Request\r\n"), "stream ekey key presence routes FairPlay, got: \(text)")
+        XCTAssertFalse(text.contains("Session: \(RTSPTransportSession.sessionID)"), "must not reach transport, got: \(text)")
+    }
+
     // MARK: - HAP-secure RTSP
 
     func testPairVerifiedHAPSecureFramedOptionsReturnsSealedRTSPResponse() throws {
@@ -427,6 +541,10 @@ final class RTSPRouteTests: XCTestCase {
         XCTAssertEqual(armedKeys, keys, "controller and accessory derive matching keys from pair-verify")
 
         return (server, keys, store)
+    }
+
+    private func binaryPlist(_ object: Any) throws -> Data {
+        try PropertyListSerialization.data(fromPropertyList: object, format: .binary, options: 0)
     }
 
     private func rtspRequest(method: String, target: String, cseq: Int, body: Data) -> Data {

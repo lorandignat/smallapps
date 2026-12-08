@@ -13,16 +13,25 @@ final class RTSPRouter {
 
     private final class ConnectionState {
         var fairPlaySession: PlayFairSession?
+        var transportSession: RTSPTransportSession?
     }
 
     /// The HAP server that owns HTTP routes. HTTP requests are routed through
     /// it; its HTTP semantics are unchanged (DEC-018).
     let server: HAPServer
 
+    /// Server transport ports injected into the per-connection
+    /// `RTSPTransportSession`. No real ports are bound here.
+    let transportServerPortProvider: RTSPTransportSession.ServerPortProvider
+
     private let queue = DispatchQueue(label: "com.lorand.playtwo.rtsp-router")
 
-    init(server: HAPServer = HAPServer()) {
+    init(
+        server: HAPServer = HAPServer(),
+        transportServerPortProvider: @escaping RTSPTransportSession.ServerPortProvider = { (6000, 6001, 6002) }
+    ) {
         self.server = server
+        self.transportServerPortProvider = transportServerPortProvider
     }
 
     /// Handles one accepted connection: reads until the protocol can be
@@ -218,7 +227,11 @@ final class RTSPRouter {
         } else if request.method == "POST", requestPath(for: request) == "/fp-setup" {
             payload = handleFairPlayPost(request, state: state)
         } else if request.method == "SETUP" {
-            payload = handleFairPlaySetup(request, state: state)
+            if Self.hasEkey(in: request.body) {
+                payload = handleFairPlaySetup(request, state: state)
+            } else {
+                payload = handleTransportSetup(request, state: state)
+            }
         } else {
             payload = RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
         }
@@ -274,6 +287,52 @@ final class RTSPRouter {
         } catch {
             return RTSPResponse.response(for: request, status: 500, reason: "Internal Server Error")
         }
+    }
+
+    private func handleTransportSetup(_ request: RTSPRequest, state: ConnectionState) -> Data {
+        let session: RTSPTransportSession
+        if let transportSession = state.transportSession {
+            session = transportSession
+        } else {
+            let transportSession = RTSPTransportSession(serverPortProvider: transportServerPortProvider)
+            state.transportSession = transportSession
+            session = transportSession
+        }
+
+        let result = session.handleSetup(request)
+        let reason = result.status == 200 ? "OK" : "Bad Request"
+        return RTSPResponse.response(
+            for: request,
+            status: result.status,
+            reason: reason,
+            body: result.body,
+            headers: result.headers
+        )
+    }
+
+    /// `SETUP` classification only: `true` when the body is a plist dictionary
+    /// carrying an `ekey` key at top level or in any stream dictionary. Key
+    /// presence alone routes FairPlay; value shape is not inspected. Non-plist
+    /// bodies carry no `ekey`. No key material is read; `handleFairPlaySetup`
+    /// re-checks shape before use.
+    private static func hasEkey(in body: Data) -> Bool {
+        guard !body.isEmpty else { return false }
+        guard let plist = try? PropertyListSerialization.propertyList(
+            from: body,
+            format: nil
+        ) else { return false }
+        guard let dict = plist as? [String: Any] else { return false }
+
+        if dict["ekey"] != nil { return true }
+
+        if let streams = dict["streams"] as? [Any] {
+            for stream in streams {
+                if let streamDict = stream as? [String: Any], streamDict["ekey"] != nil {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     private func handleFairPlaySetup(_ request: RTSPRequest, state: ConnectionState) -> Data {

@@ -2,8 +2,8 @@
 id: TASK-051
 title: Route plist SETUP to the transport handler
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-050]
 estimate: small

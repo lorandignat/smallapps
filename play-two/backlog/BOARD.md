@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-12-08 · **Phase:** build (native AirPlay 2) · **Active feature:** FEAT-012 — native AirPlay 2 transport (`DEC-027`), 19 tasks TASK-043..061; FEAT-010 folded in, FEAT-011 parked
-· **Active task:** none — TASK-050 done; TASK-051 next
+· **Active task:** none — TASK-051 done; break requested
 
 ## Features
 
@@ -91,7 +91,7 @@ broken down into TASK-043..061.
 | TASK-048 | FEAT-012 | Publish `_hap._tcp` alongside `_airplay._tcp` | done | 1 | PASS 2026-12-08 — qa/reports/TASK-048-review.md (160/0) |
 | TASK-049 | FEAT-012 | Switch RTSP to the HAP-secure channel after pair-verify | done | 1 | PASS 2026-12-07 — qa/reports/TASK-049-review.md (148/0) |
 | TASK-050 | FEAT-012 | Answer binary-plist SETUP with Transport/Session | done | 2 | PASS 2026-12-08 — qa/reports/TASK-050-review.md (174/0; strict type rework) |
-| TASK-051 | FEAT-012 | Route plist SETUP to the transport handler | approved | 0 | — |
+| TASK-051 | FEAT-012 | Route plist SETUP to the transport handler | done | 1 | PASS 2026-12-08 — qa/reports/TASK-051-review.md (179/0; R36; 1 MINOR) |
 | TASK-052 | FEAT-012 | Add the 32-byte payload key from SETUP `shk` | approved | 0 | — |
 | TASK-053 | FEAT-012 | Answer RECORD, PAUSE, FLUSH, TEARDOWN | approved | 0 | — |
 | TASK-054 | FEAT-012 | Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE | approved | 0 | — |
@@ -208,7 +208,7 @@ G4. `Attempts` counts developer launches; three means escalate.
 ## Counts
 
 - features: 3 done (FEAT-001, FEAT-002, FEAT-003) / 12 total; 4 approved (FEAT-005, FEAT-006, FEAT-011 — parked per DEC-026, FEAT-012), 4 proposed (FEAT-004, FEAT-007, FEAT-008, FEAT-009), 1 superseded (FEAT-010, folded into FEAT-012)
-- tasks: 45 done / 61 total; FEAT-012 8 done (TASK-043..050), 10 approved (TASK-051..060), 1 proposed (TASK-061, human-only `S3`); FEAT-011 parked: 4 approved (TASK-039..042), 1 blocked (TASK-038)
+- tasks: 46 done / 61 total; FEAT-012 9 done (TASK-043..051), 9 approved (TASK-052..060), 1 proposed (TASK-061, human-only `S3`); FEAT-011 parked: 4 approved (TASK-039..042), 1 blocked (TASK-038)
 - blocked: 1 (TASK-038/QQ-013 — v2 parked per DEC-026; QA could not independently reproduce dev's 127/0 before the Mac dropped again; profile expires 2026-11-23; S2a/S2b and v2 sender interop are human observations, not blockers)
 
 ## Recent changes
