@@ -2,8 +2,8 @@
 id: TASK-053
 title: Answer RECORD, PAUSE, FLUSH, TEARDOWN
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-052]
 estimate: small

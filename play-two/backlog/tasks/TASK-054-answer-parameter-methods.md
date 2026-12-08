@@ -2,8 +2,8 @@
 id: TASK-054
 title: Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-053]
 estimate: small

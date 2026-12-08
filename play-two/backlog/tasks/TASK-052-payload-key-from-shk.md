@@ -2,8 +2,8 @@
 id: TASK-052
 title: Add the 32-byte payload key from SETUP shk
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 2
 owner: developer
 depends_on: [TASK-051]
 estimate: small
