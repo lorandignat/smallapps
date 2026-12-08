@@ -102,7 +102,9 @@ final class RTSPRouteTests: XCTestCase {
         let (listener, connection) = try startRouter()
         defer { connection.cancel() }
 
-        let body = try binaryPlist(["streams": [["type": 96]]])
+        let body = try binaryPlist([
+            "streams": [["type": 96, "shk": Data(repeating: 0x5A, count: 32)]]
+        ])
         let response = try exchange(
             rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 4, body: body),
             over: connection
@@ -110,12 +112,12 @@ final class RTSPRouteTests: XCTestCase {
         stop(listener)
 
         let text = String(decoding: response, as: UTF8.self)
-        XCTAssertTrue(text.hasPrefix("RTSP/1.0 200 OK\r\n"), "type-96 plist SETUP must answer 200 OK, got: \(text)")
+        XCTAssertTrue(text.hasPrefix("RTSP/1.0 200 OK\r\n"), "type-96 plist SETUP must answer 200 OK")
         XCTAssertTrue(
             text.contains("Session: \(RTSPTransportSession.sessionID)\r\n"),
-            "type-96 plist SETUP must answer Session: \(RTSPTransportSession.sessionID), got: \(text)"
+            "type-96 plist SETUP must answer Session: \(RTSPTransportSession.sessionID)"
         )
-        XCTAssertTrue(text.contains("Content-Length: "), "response must carry Content-Length, got: \(text)")
+        XCTAssertTrue(text.contains("Content-Length: "), "response must carry Content-Length")
     }
 
     func testStreamEkey72BytePlistSetupAnswers501FairPlayUnchanged() throws {
@@ -208,6 +210,100 @@ final class RTSPRouteTests: XCTestCase {
         let text = String(decoding: response, as: UTF8.self)
         XCTAssertTrue(text.hasPrefix("RTSP/1.0 400 Bad Request\r\n"), "stream ekey key presence routes FairPlay, got: \(text)")
         XCTAssertFalse(text.contains("Session: \(RTSPTransportSession.sessionID)"), "must not reach transport, got: \(text)")
+    }
+
+    // MARK: - TASK-055 session and parameter methods
+
+    func testRecordAfterPlistSetupAnswers200WithSession() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        let setupResponse = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 4, body: try transportSetupBody()),
+            over: connection
+        )
+        XCTAssertTrue(
+            String(decoding: setupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"),
+            "SETUP must establish the session before RECORD"
+        )
+
+        let recordResponse = try exchange(
+            rtspRequest(method: "RECORD", target: "rtsp://127.0.0.1/stream", cseq: 5, body: Data()),
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: recordResponse, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("RTSP/1.0 200 OK\r\n"), "RECORD after SETUP must answer 200 OK, got: \(text)")
+        XCTAssertTrue(
+            text.contains("Session: \(RTSPTransportSession.sessionID)\r\n"),
+            "RECORD must carry Session: \(RTSPTransportSession.sessionID), got: \(text)"
+        )
+    }
+
+    func testGetParameterAfterPlistSetupAnswers200WithVolumePlist() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        let setupResponse = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 4, body: try transportSetupBody()),
+            over: connection
+        )
+        XCTAssertTrue(
+            String(decoding: setupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"),
+            "SETUP must establish the session before GET_PARAMETER"
+        )
+
+        let response = try exchange(
+            rtspRequest(method: "GET_PARAMETER", target: "rtsp://127.0.0.1/stream", cseq: 5, body: Data()),
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: response, as: UTF8.self)
+        XCTAssertTrue(
+            text.hasPrefix("RTSP/1.0 200 OK\r\n"),
+            "GET_PARAMETER after SETUP must answer 200 OK, got: \(text)"
+        )
+
+        var format = PropertyListSerialization.PropertyListFormat.xml
+        let plist = try PropertyListSerialization.propertyList(from: responseBody(response), format: &format)
+        XCTAssertEqual(format, .binary, "GET_PARAMETER body must be a binary plist")
+        let root = try XCTUnwrap(plist as? [String: Any], "GET_PARAMETER body must be a dictionary")
+        XCTAssertNotNil(root["volume"], "GET_PARAMETER body must carry a volume key, got: \(root.keys.sorted())")
+    }
+
+    func testRecordAfterTeardownAnswers454() throws {
+        let (listener, connection) = try startRouter()
+        defer { connection.cancel() }
+
+        let setupResponse = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 4, body: try transportSetupBody()),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: setupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+        let recordResponse = try exchange(
+            rtspRequest(method: "RECORD", target: "rtsp://127.0.0.1/stream", cseq: 5, body: Data()),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: recordResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+        let teardownResponse = try exchange(
+            rtspRequest(method: "TEARDOWN", target: "rtsp://127.0.0.1/stream", cseq: 6, body: Data()),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: teardownResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+
+        let recordAfterTeardown = try exchange(
+            rtspRequest(method: "RECORD", target: "rtsp://127.0.0.1/stream", cseq: 7, body: Data()),
+            over: connection
+        )
+        stop(listener)
+
+        let text = String(decoding: recordAfterTeardown, as: UTF8.self)
+        XCTAssertTrue(
+            text.hasPrefix("RTSP/1.0 454 Session Not Found\r\n"),
+            "RECORD after TEARDOWN must answer 454 Session Not Found, got: \(text)"
+        )
     }
 
     // MARK: - HAP-secure RTSP
@@ -545,6 +641,11 @@ final class RTSPRouteTests: XCTestCase {
 
     private func binaryPlist(_ object: Any) throws -> Data {
         try PropertyListSerialization.data(fromPropertyList: object, format: .binary, options: 0)
+    }
+
+    /// Valid type-96 plist `SETUP` body that establishes a transport session.
+    private func transportSetupBody() throws -> Data {
+        try binaryPlist(["streams": [["type": 96, "shk": Data(repeating: 0x5A, count: 32)]]])
     }
 
     private func rtspRequest(method: String, target: String, cseq: Int, body: Data) -> Data {

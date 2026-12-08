@@ -232,6 +232,8 @@ final class RTSPRouter {
             } else {
                 payload = handleTransportSetup(request, state: state)
             }
+        } else if Self.transportMethods.contains(request.method) {
+            payload = handleTransportDispatch(request, state: state)
         } else {
             payload = RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
         }
@@ -290,17 +292,53 @@ final class RTSPRouter {
     }
 
     private func handleTransportSetup(_ request: RTSPRequest, state: ConnectionState) -> Data {
-        let session: RTSPTransportSession
-        if let transportSession = state.transportSession {
-            session = transportSession
-        } else {
-            let transportSession = RTSPTransportSession(serverPortProvider: transportServerPortProvider)
-            state.transportSession = transportSession
-            session = transportSession
-        }
+        let session = transportSession(in: state)
 
         let result = session.handleSetup(request)
         let reason = result.status == 200 ? "OK" : "Bad Request"
+        return RTSPResponse.response(
+            for: request,
+            status: result.status,
+            reason: reason,
+            body: result.body,
+            headers: result.headers
+        )
+    }
+
+    /// The per-connection transport session, created on first use: the same
+    /// instance serves `SETUP` and every later session method on this
+    /// connection.
+    private func transportSession(in state: ConnectionState) -> RTSPTransportSession {
+        if let transportSession = state.transportSession {
+            return transportSession
+        }
+        let transportSession = RTSPTransportSession(serverPortProvider: transportServerPortProvider)
+        state.transportSession = transportSession
+        return transportSession
+    }
+
+    /// Methods answered by the per-connection transport session. `POST
+    /// /fp-setup` and the `ekey` `SETUP` path are handled separately and are
+    /// deliberately absent.
+    private static let transportMethods: Set<String> = [
+        "RECORD", "PAUSE", "FLUSH", "TEARDOWN",
+        "GET_PARAMETER", "SET_PARAMETER", "ANNOUNCE",
+    ]
+
+    /// Routes one session/parameter method to the transport session and
+    /// renders its result. The session answers 454 for control methods before
+    /// a successful plist `SETUP` (or after `TEARDOWN`).
+    private func handleTransportDispatch(_ request: RTSPRequest, state: ConnectionState) -> Data {
+        let result = transportSession(in: state).dispatch(method: request.method, request: request)
+        let reason: String
+        switch result.status {
+        case 200:
+            reason = "OK"
+        case 454:
+            reason = "Session Not Found"
+        default:
+            reason = "Bad Request"
+        }
         return RTSPResponse.response(
             for: request,
             status: result.status,

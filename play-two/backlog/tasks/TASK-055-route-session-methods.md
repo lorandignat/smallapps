@@ -2,8 +2,8 @@
 id: TASK-055
 title: Route the session and parameter RTSP methods
 feature: FEAT-012
-status: approved
-attempts: 0
+status: in-progress
+attempts: 1
 owner: developer
 depends_on: [TASK-054]
 estimate: small

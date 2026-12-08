@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-12-08 · **Phase:** build (native AirPlay 2) · **Active feature:** FEAT-012 — native AirPlay 2 transport (`DEC-027`), 19 tasks TASK-043..061; FEAT-010 folded in, FEAT-011 parked
-· **Active task:** none — TASK-051 done; break requested
+· **Active task:** none — TASK-055 done; next TASK-056
 
 ## Features
 
@@ -92,10 +92,10 @@ broken down into TASK-043..061.
 | TASK-049 | FEAT-012 | Switch RTSP to the HAP-secure channel after pair-verify | done | 1 | PASS 2026-12-07 — qa/reports/TASK-049-review.md (148/0) |
 | TASK-050 | FEAT-012 | Answer binary-plist SETUP with Transport/Session | done | 2 | PASS 2026-12-08 — qa/reports/TASK-050-review.md (174/0; strict type rework) |
 | TASK-051 | FEAT-012 | Route plist SETUP to the transport handler | done | 1 | PASS 2026-12-08 — qa/reports/TASK-051-review.md (179/0; R36; 1 MINOR) |
-| TASK-052 | FEAT-012 | Add the 32-byte payload key from SETUP `shk` | approved | 0 | — |
-| TASK-053 | FEAT-012 | Answer RECORD, PAUSE, FLUSH, TEARDOWN | approved | 0 | — |
-| TASK-054 | FEAT-012 | Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE | approved | 0 | — |
-| TASK-055 | FEAT-012 | Route the session and parameter RTSP methods | approved | 0 | — |
+| TASK-052 | FEAT-012 | Add the 32-byte payload key from SETUP `shk` | done | 2 | PASS 2026-12-08 — qa/reports/TASK-052-review.md (179/0; PayloadKey + TransportSession) |
+| TASK-053 | FEAT-012 | Answer RECORD, PAUSE, FLUSH, TEARDOWN | done | 1 | PASS 2026-12-08 — qa/reports/TASK-053-review.md (204/0) |
+| TASK-054 | FEAT-012 | Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE | done | 1 | PASS 2026-12-08 — qa/reports/TASK-054-review.md (204/0) |
+| TASK-055 | FEAT-012 | Route the session and parameter RTSP methods | done | 1 | PASS 2026-12-08 — qa/reports/TASK-055-review.md (207/0) |
 | TASK-056 | FEAT-012 | Decrypt type-96 RTP payloads with ChaCha20-Poly1305 | approved | 0 | — |
 | TASK-057 | FEAT-012 | Use the payload key in PlaybackCoordinator | approved | 0 | — |
 | TASK-058 | FEAT-012 | Start and stop the stream pipeline from SETUP/RECORD/TEARDOWN | approved | 0 | — |
