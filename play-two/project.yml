@@ -38,6 +38,7 @@ targets:
         NSLocalNetworkUsageDescription: "PlayTwo advertises itself as an AirPlay speaker on your local network so that devices on the same Wi-Fi can find and connect to it."
         NSBonjourServices:
           - _airplay._tcp
+          - _hap._tcp
 
   PlayTwoTests:
     type: bundle.unit-test

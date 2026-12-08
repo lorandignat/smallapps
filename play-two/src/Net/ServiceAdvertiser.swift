@@ -1,16 +1,18 @@
 import Foundation
 import Network
 
-/// Publishes this receiver as one `_airplay._tcp` Bonjour service.
+/// Publishes this receiver as `_airplay._tcp`, with `_hap._tcp` beside it on
+/// the same listener port (TASK-048).
 ///
 /// The registration does not own a socket of its own: it rides on the same
 /// ``ReceiverListener`` and `NWListener` that answers the AirPlay port, so the
 /// port a browser resolves is the port that answers (TASK-004, FEAT-001
-/// S1a/S1d, `DEC-012`). The advertiser owns that listener and translates its
-/// states; it wires the listener's ``ReceiverListener/connectionHandler`` to
-/// ``RTSPRouter/handle(_:)`` so RTSP requests are detected by request-line
-/// protocol token and HTTP/1.1 requests still reach ``HAPServer/handle(_:)``
-/// semantics unchanged.
+/// S1a/S1d, `DEC-012`). The `_hap._tcp` registration (``hapPublisher``) is a
+/// DNS-SD advertisement only; no second listener is opened. The advertiser owns
+/// that listener and translates its states; it wires the listener's
+/// ``ReceiverListener/connectionHandler`` to ``RTSPRouter/handle(_:)`` so RTSP
+/// requests are detected by request-line protocol token and HTTP/1.1 requests
+/// still reach ``HAPServer/handle(_:)`` semantics unchanged.
 final class ServiceAdvertiser {
 
     /// The service type an AirPlay 2 receiver publishes.
@@ -18,6 +20,9 @@ final class ServiceAdvertiser {
     /// `_raop._tcp` is AirPlay 1 and is not published: increment 1 is AP2 only
     /// (FEAT-001 "In scope").
     static let serviceType = "_airplay._tcp"
+
+    /// The HAP service type published alongside `_airplay._tcp`.
+    static let hapServiceType = "_hap._tcp"
 
     /// Bonjour's limit for a service instance name, in UTF-8 bytes.
     ///
@@ -61,6 +66,9 @@ final class ServiceAdvertiser {
     /// one is made. Set it before ``start()``.
     var onStateChange: ((State) -> Void)?
 
+    /// Publishes the `_hap._tcp` advertisement; injected for tests.
+    private let hapPublisher: HAPServicePublisher
+
     private let lock = NSLock()
     private var storedState: State = .idle
 
@@ -81,14 +89,18 @@ final class ServiceAdvertiser {
     ///     host (`DEC-011`, `DEC-012`).
     ///   - deviceID: the TXT record's device id; defaults to this install's
     ///     identity (`DeviceIdentity`).
+    ///   - hapPublisher: registers `_hap._tcp`; defaults to Foundation
+    ///     `NetService`. Tests inject a spy.
     init(
         name: String = AppInfo.displayName,
         port: NWEndpoint.Port = .init(rawValue: 7000)!,
-        deviceID: String = DeviceIdentity.current
+        deviceID: String = DeviceIdentity.current,
+        hapPublisher: HAPServicePublisher = FoundationHAPServicePublisher()
     ) {
         self.name = name
         self.port = port
         self.deviceID = deviceID
+        self.hapPublisher = hapPublisher
     }
 
     /// Validates the inputs and starts the listener with the service attached.
@@ -109,9 +121,17 @@ final class ServiceAdvertiser {
             ))
             return
         }
+        let paired = HAPPairingStore.shared.paired
         guard let record = AirPlayTXTRecord(
             deviceID: deviceID,
-            paired: HAPPairingStore.shared.paired
+            paired: paired
+        ) else {
+            report(.failed("the device id \(deviceID) cannot make a TXT record"))
+            return
+        }
+        guard let hapRecord = HAPTXTRecord(
+            deviceID: deviceID,
+            paired: paired
         ) else {
             report(.failed("the device id \(deviceID) cannot make a TXT record"))
             return
@@ -134,14 +154,24 @@ final class ServiceAdvertiser {
         }
         self.listener = listener
         listener.start()
+
+        // TASK-048: `_hap._tcp` beside `_airplay._tcp`, same port, same name;
+        // one listener, two advertisements.
+        hapPublisher.publish(
+            type: Self.hapServiceType,
+            name: name,
+            port: port.rawValue,
+            txtRecord: hapRecord.dictionary
+        )
     }
 
-    /// Closes the port and withdraws the registration; `.stopped` follows.
+    /// Closes the port and withdraws both registrations; `.stopped` follows.
     ///
     /// The app does not call this yet: TASK-006 owns withdrawing the
     /// advertisement when the app leaves the foreground. The tests call it to
     /// release the port, as `ReceiverListenerTests` does.
     func stop() {
+        hapPublisher.withdraw()
         listener?.stop()
     }
 

@@ -3,13 +3,14 @@ import XCTest
 @testable import PlayTwo
 
 /// The published service descriptor and the refusal paths (TASK-004, FEAT-001
-/// S1a/S1d).
+/// S1a/S1d; TASK-048 `_hap._tcp`).
 ///
 /// Every advertiser here binds an ephemeral port (`.any`), never 7000: macOS
 /// ControlCenter owns 7000 on the test host, so a listener on it never becomes
 /// ready there and no registration appears (`DEC-011`, `DEC-012`). The
 /// registration itself is real mDNSResponder work even so; the real port is
-/// device evidence (`DEC-012`).
+/// device evidence (`DEC-012`). The `_hap._tcp` publisher is injected so no
+/// run loop is needed and no second registration escapes the test.
 final class ServiceAdvertiserTests: XCTestCase {
 
     /// A valid device id, written out here rather than taken from the record
@@ -147,6 +148,94 @@ final class ServiceAdvertiserTests: XCTestCase {
         )
     }
 
+    // MARK: - TASK-048 `_hap._tcp`
+
+    /// Criterion 1: `start()` registers exactly one `_hap._tcp` service on
+    /// the listener's port, under the advertised name, carrying the
+    /// `HAPTXTRecord` dictionary.
+    func testStartPublishesOneHAPServiceWithListenerPortNameAndHAPTXTDictionary() throws {
+        let spy = HAPServicePublisherSpy()
+        let advertisedName = "PlayTwo"
+        let listenerPort = try XCTUnwrap(NWEndpoint.Port(rawValue: 5000))
+        let advertiser = ServiceAdvertiser(
+            name: advertisedName,
+            port: listenerPort,
+            deviceID: Self.deviceID,
+            hapPublisher: spy
+        )
+        tracked.append(advertiser)
+
+        advertiser.start()
+
+        XCTAssertEqual(spy.registrations.count, 1, "exactly one `_hap._tcp` registration")
+        let registration = try XCTUnwrap(spy.registrations.first)
+        XCTAssertEqual(registration.type, "_hap._tcp")
+        XCTAssertEqual(registration.name, advertisedName, "the advertised name")
+        XCTAssertEqual(registration.port, listenerPort.rawValue, "the listener's port")
+        let expectedRecord = try XCTUnwrap(
+            HAPTXTRecord(
+                deviceID: Self.deviceID,
+                paired: HAPPairingStore.shared.paired
+            )
+        )
+        XCTAssertEqual(registration.txtRecord, expectedRecord.dictionary, "the HAP TXT dictionary")
+        XCTAssertEqual(
+            spy.registrations.filter { $0.type == "_hap._tcp" }.count,
+            1,
+            "no duplicate `_hap._tcp` registration"
+        )
+
+        // The existing `_airplay._tcp` registration is untouched, on the same
+        // listener and port; no second `NWListener`.
+        XCTAssertEqual(advertiser.listener?.service?.type, ServiceAdvertiser.serviceType)
+        XCTAssertEqual(advertiser.listener?.service?.name, advertisedName)
+        XCTAssertEqual(advertiser.port, listenerPort)
+    }
+
+    /// Criterion 2: `stop()` withdraws `_hap._tcp`; `_airplay._tcp` still
+    /// reports `.stopped`.
+    func testStopWithdrawsHAPServiceAndAirPlayStillReportsStopped() {
+        let spy = HAPServicePublisherSpy()
+        let advertiser = ServiceAdvertiser(
+            name: "PlayTwo",
+            port: .any,
+            deviceID: Self.deviceID,
+            hapPublisher: spy
+        )
+        let advertising = expectation(description: "advertiser reports advertising")
+        advertiser.onStateChange = { state in
+            if state == .advertising { advertising.fulfill() }
+        }
+        tracked.append(advertiser)
+        advertiser.start()
+        wait(for: [advertising], timeout: 5)
+
+        XCTAssertEqual(spy.registrations.count, 1, "precondition: `_hap._tcp` registered")
+        XCTAssertEqual(advertiser.listener?.service?.type, ServiceAdvertiser.serviceType)
+
+        let stopped = expectation(description: "advertiser reports stopped")
+        advertiser.onStateChange = { state in
+            if state == .stopped { stopped.fulfill() }
+        }
+        advertiser.stop()
+        wait(for: [stopped], timeout: 5)
+
+        XCTAssertEqual(spy.withdrawnCount, 1, "the HAP registration is withdrawn")
+        XCTAssertEqual(advertiser.state, .stopped, "`_airplay._tcp` lifecycle reports `.stopped`")
+    }
+
+    /// Criterion 3: `project.yml` declares `_hap._tcp`, adds no packages.
+    func testProjectDeclaresHAPBonjourServiceAndNoPackages() throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFile.deletingLastPathComponent().deletingLastPathComponent()
+        let projectYML = projectRoot.appendingPathComponent("project.yml")
+        let contents = try String(contentsOf: projectYML, encoding: .utf8)
+
+        XCTAssertTrue(contents.contains("_hap._tcp"), "NSBonjourServices must list `_hap._tcp`")
+        XCTAssertTrue(contents.contains("_airplay._tcp"), "`_airplay._tcp` stays listed")
+        XCTAssertFalse(contents.contains("packages:"), "no package may be added")
+    }
+
     // MARK: - Helpers
 
     /// Starts an advertiser on an ephemeral port and waits until it reports
@@ -180,5 +269,30 @@ final class ServiceAdvertiserTests: XCTestCase {
             "the failure must name the 63-byte limit, got \"\(message)\""
         )
         XCTAssertNil(advertiser.listener, "nothing may be published, truncated or otherwise")
+    }
+}
+
+/// Records `_hap._tcp` registrations; no Bonjour, no run loop.
+private final class HAPServicePublisherSpy: HAPServicePublisher {
+
+    /// One recorded registration.
+    struct Registration: Equatable {
+        let type: String
+        let name: String
+        let port: UInt16
+        let txtRecord: [String: String]
+    }
+
+    private(set) var registrations: [Registration] = []
+    private(set) var withdrawnCount = 0
+
+    func publish(type: String, name: String, port: UInt16, txtRecord: [String: String]) {
+        registrations.append(
+            Registration(type: type, name: name, port: port, txtRecord: txtRecord)
+        )
+    }
+
+    func withdraw() {
+        withdrawnCount += 1
     }
 }
