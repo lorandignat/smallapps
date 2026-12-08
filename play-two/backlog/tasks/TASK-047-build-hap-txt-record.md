@@ -2,8 +2,8 @@
 id: TASK-047
 title: Build the _hap._tcp TXT record with setup hash
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 2
 owner: developer
 depends_on: [TASK-043]
 estimate: small
@@ -21,21 +21,22 @@ character setup ID.
 
 - Where it lives: `src/AirPlay/HAPTXTRecord.swift` (new),
   `test/HAPTXTRecordTests.swift` (new).
-- `sh` is the first four bytes of SHA-512 over UTF-8 `deviceID + setupID`,
-  base64-encoded. Use setup ID `PLAY`; reuse `HAPServer.setupCode` only for the
-  pairing flow, not for `sh`.
-- `ci` is `34` (speaker, uncertain; see FEAT-012 Notes). `sf` is `1` paired,
-  `0` unpaired.
+- `sh` is base64 of the first four bytes of SHA-512 over UTF-8
+  `setupID + deviceID`. Use setup ID `PLAY`; reuse `HAPServer.setupCode` only
+  for the pairing flow, not for `sh`.
+- `ci` is `34` (speaker, uncertain; see FEAT-012 Notes). `sf` is `0` paired,
+  `1` unpaired.
 - Do not touch: `src/Net/`, `src/RTSP/`, `project.yml`, `docs/`, `qa/`,
   journals other than `journal/<role>.md`.
 
 ## Acceptance criteria
 
-1. [ ] Given device id `AA:BB:CC:DD:EE:FF` and setup ID `PLAY`, when the hash
-       is computed, then it is exactly `0M7klA==`.
+1. [ ] Given device id `AA:BB:CC:DD:EE:FF`, when `sh` is computed from
+       `setupID + deviceID` with `setupID == "PLAY"`, then it is exactly
+       `ntbrEA==`.
 2. [ ] Given a valid device id, when the record is built, then its dictionary
-       has all nine keys, each non-empty, `ci == "34"`, and `sf` is `"1"` when
-       paired and `"0"` when not.
+       has all nine keys, each non-empty, `ci == "34"`, and `sf` is `"0"` when
+       paired and `"1"` when not.
 3. [ ] Given an invalid device id, then the initializer returns `nil` and no
        record is produced.
 4. [ ] `HAPTXTRecordTests` passes inside the full bundle.

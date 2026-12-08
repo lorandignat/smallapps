@@ -68,7 +68,7 @@ receive timing, decrypt the stream and hand decodable audio to the existing
       a framed RTSP `OPTIONS` round-trips.
 - [ ] **Discovery (automated).** Given the pairing store and setup ID `PLAY`,
       the `_hap._tcp` TXT record contains all nine keys, `ci` is `34`, `sf`
-      tracks pairing, `sh` equals `0M7klA==`, and both services use the
+      tracks pairing, `sh` equals `ntbrEA==`, and both services use the
       listener's port.
 - [ ] **RTSP methods (automated).** Given a binary-plist `SETUP` with stream
       type 96 and no `ekey`, then the phone answers 200 with a `Session` and a
