@@ -2,8 +2,8 @@
 id: TASK-050
 title: Answer binary-plist SETUP with Transport/Session
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 2
 owner: developer
 depends_on: [TASK-049]
 estimate: small

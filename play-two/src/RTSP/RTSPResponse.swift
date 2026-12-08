@@ -6,21 +6,26 @@ import Foundation
 /// live requests through this builder.
 struct RTSPResponse {
     /// Builds a response with an optional binary body.
+    ///
+    /// `headers` carries extra response header fields; `CSeq` and
+    /// `Content-Length` are always rendered. Optional `headers` defaults to
+    /// none, preserving existing callers.
     static func response(
         for request: RTSPRequest,
         status: Int,
         reason: String,
-        body: Data = Data()
+        body: Data = Data(),
+        headers: [String: String] = [:]
     ) -> Data {
         let cseq = request.header("CSeq") ?? "0"
-        var response = Data(
-            (
-                "RTSP/1.0 \(status) \(reason)\r\n"
-                    + "CSeq: \(cseq)\r\n"
-                    + "Content-Length: \(body.count)\r\n"
-                    + "\r\n"
-            ).utf8
-        )
+        var head = "RTSP/1.0 \(status) \(reason)\r\n"
+            + "CSeq: \(cseq)\r\n"
+            + "Content-Length: \(body.count)\r\n"
+        for name in headers.keys.sorted() {
+            head += "\(name): \(headers[name] ?? "")\r\n"
+        }
+        head += "\r\n"
+        var response = Data(head.utf8)
         response.append(body)
         return response
     }
