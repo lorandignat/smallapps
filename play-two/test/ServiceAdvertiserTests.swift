@@ -1,3 +1,4 @@
+import CryptoKit
 import Network
 import XCTest
 @testable import PlayTwo
@@ -236,12 +237,129 @@ final class ServiceAdvertiserTests: XCTestCase {
         XCTAssertFalse(contents.contains("packages:"), "no package may be added")
     }
 
+    // MARK: - TASK-060 shared pairing server, router and pipeline factory
+
+    /// Criterion 1: `start()` retains one `HAPServer` and the router consults
+    /// that same instance, so a `controlKeys` armed by pairing is seen by RTSP.
+    func testStartSharesOnePairingServerBetweenAdvertiserAndRouter() {
+        let advertiser = startAdvertising()
+
+        XCTAssertNotNil(advertiser.pairingServer, "start() must retain the pairing server")
+        XCTAssertTrue(
+            advertiser.router?.server === advertiser.pairingServer,
+            "the router must consult the same HAPServer instance that arms controlKeys"
+        )
+    }
+
+    /// Criterion 2 (factory half): the router installed by `start()` builds the
+    /// production pipeline; constructing one opens no socket.
+    func testStartInstallsTheProductionPipelineFactory() throws {
+        let advertiser = startAdvertising()
+        let factory = try XCTUnwrap(advertiser.router?.streamPipelineFactory)
+        let pipeline = factory(
+            try PayloadKey(bytes: Data(repeating: 0x11, count: PayloadKey.keyLength)),
+            6000, 6001, 6002
+        )
+
+        XCTAssertTrue(pipeline is ProductionRTSPStreamPipeline)
+        pipeline.stop() // safe and socket-free before start()
+    }
+
+    /// Criterion 2 (spy half): the injected factory records the session's
+    /// `PayloadKey` and `(data, control, timing)` ports, and `RECORD` starts the
+    /// pipeline it returned. Driven through `responsePayload`, so no RTSP
+    /// socket is opened.
+    func testSpyFactoryRecordsTheSessionPayloadKeyAndPortsOnRecord() throws {
+        let spy = StreamPipelineFactorySpy()
+        let advertiser = startAdvertising(streamPipelineFactory: spy.make)
+        let router = try XCTUnwrap(advertiser.router)
+        XCTAssertNotNil(router.streamPipelineFactory)
+
+        let state = router.makeConnectionState()
+        let keyBytes = Data(repeating: 0x5A, count: PayloadKey.keyLength)
+        let body = try PropertyListSerialization.data(
+            fromPropertyList: ["streams": [["type": 96, "shk": keyBytes]]],
+            format: .binary,
+            options: 0
+        )
+        XCTAssertEqual(try status(router, state, method: "SETUP", body: body), 200)
+        XCTAssertEqual(try status(router, state, method: "RECORD"), 200)
+
+        XCTAssertEqual(spy.keys, [try PayloadKey(bytes: keyBytes)])
+        XCTAssertEqual(spy.ports.map { [$0.0, $0.1, $0.2] }, [[6000, 6001, 6002]])
+        XCTAssertEqual(spy.pipeline.startCount, 1, "RECORD must start the created pipeline")
+    }
+
+    /// Criterion 3: `stop()` drops the router and the pairing server.
+    func testStopClearsRouterAndPairingServer() {
+        let advertiser = startAdvertising()
+        XCTAssertNotNil(advertiser.router)
+        XCTAssertNotNil(advertiser.pairingServer)
+
+        let stopped = expectation(description: "advertiser reports stopped")
+        advertiser.onStateChange = { state in
+            if state == .stopped { stopped.fulfill() }
+        }
+        advertiser.stop()
+
+        XCTAssertNil(advertiser.router, "stop() must drop the router")
+        XCTAssertNil(advertiser.pairingServer, "stop() must drop the pairing server")
+        wait(for: [stopped], timeout: 5)
+    }
+
+    /// The decryptor bridge: the coordinator's seam is packet-shaped while the
+    /// decryptor takes a serialized datagram. The rebuilt datagram is
+    /// byte-identical and decrypts to the original plaintext.
+    func testProductionPipelineRebuildsTheDatagramBeforeDecrypting() throws {
+        let keyBytes = Data((0..<PayloadKey.keyLength).map { UInt8($0) })
+        let key = try PayloadKey(bytes: keyBytes)
+        let plaintext = Data("ALAC frame".utf8)
+        let sequence: UInt16 = 0x1234
+        let header: [UInt8] = [
+            0x80,                                   // V=2, P=0, X=0, CC=0
+            96,                                     // marker 0, payload type 96
+            UInt8(sequence >> 8), UInt8(sequence & 0xFF),
+            0x01, 0x02, 0x03, 0x04,                 // timestamp
+            0x11, 0x22, 0x33, 0x44,                 // SSRC
+        ]
+        let nonceBytes = RTPPayloadDecryptor.nonce(forSequenceNumber: sequence)
+        let sealed = try ChaChaPoly.seal(
+            plaintext,
+            using: SymmetricKey(data: keyBytes),
+            nonce: try ChaChaPoly.Nonce(data: Data(nonceBytes)),
+            authenticating: Data(header[4..<12])
+        )
+        var datagram = Data(header)
+        datagram.append(sealed.ciphertext)
+        datagram.append(sealed.tag)
+        datagram.append(Data(nonceBytes[4..<12]))
+
+        let packet = try XCTUnwrap(RTPPacket.parse(datagram))
+        XCTAssertEqual(
+            ProductionRTSPStreamPipeline.datagram(for: packet),
+            datagram,
+            "the rebuilt datagram must be byte-identical to the one received"
+        )
+        XCTAssertEqual(
+            try ProductionRTSPStreamPipeline.decrypt(packet, payloadKey: key),
+            plaintext
+        )
+    }
+
     // MARK: - Helpers
 
     /// Starts an advertiser on an ephemeral port and waits until it reports
     /// `.advertising`.
-    private func startAdvertising(timeout: TimeInterval = 5) -> ServiceAdvertiser {
-        let advertiser = ServiceAdvertiser(name: "PlayTwo", port: .any, deviceID: Self.deviceID)
+    private func startAdvertising(
+        timeout: TimeInterval = 5,
+        streamPipelineFactory: @escaping RTSPStreamPipelineFactory = RTSPStreamPipelineFactoryDefaults.live
+    ) -> ServiceAdvertiser {
+        let advertiser = ServiceAdvertiser(
+            name: "PlayTwo",
+            port: .any,
+            deviceID: Self.deviceID,
+            streamPipelineFactory: streamPipelineFactory
+        )
         let advertising = expectation(description: "advertiser reports advertising")
         advertiser.onStateChange = { state in
             if state == .advertising { advertising.fulfill() }
@@ -250,6 +368,30 @@ final class ServiceAdvertiserTests: XCTestCase {
         advertiser.start()
         wait(for: [advertising], timeout: timeout)
         return advertiser
+    }
+
+    /// Sends one request through the router's socket-free handler and returns
+    /// the response status code.
+    private func status(
+        _ router: RTSPRouter,
+        _ state: RTSPRouter.ConnectionState,
+        method: String,
+        body: Data = Data()
+    ) throws -> Int {
+        var raw = Data(
+            "\(method) rtsp://127.0.0.1/stream RTSP/1.0\r\nCSeq: 1\r\nContent-Length: \(body.count)\r\n\r\n".utf8
+        )
+        raw.append(body)
+        let request = try XCTUnwrap(RTSPRequest.parse(raw), "test request must parse")
+        let response = String(
+            decoding: router.responsePayload(to: request, state: state),
+            as: UTF8.self
+        )
+        let statusToken = response.split(separator: " ").dropFirst().first
+        return try XCTUnwrap(
+            statusToken.flatMap { Int($0) },
+            "response must start with a status code: \(response)"
+        )
     }
 
     /// Starts an advertiser whose `name` is over the limit and asserts the start
@@ -294,5 +436,61 @@ private final class HAPServicePublisherSpy: HAPServicePublisher {
 
     func withdraw() {
         withdrawnCount += 1
+    }
+}
+
+/// Records the pipeline the router builds and how often it is started; no
+/// socket is opened and no audio engine is created.
+private final class StreamPipelineFactorySpy {
+
+    /// The one pipeline the factory hands out.
+    final class Pipeline: RTSPStreamPipeline {
+        private let lock = NSLock()
+        private var starts = 0
+
+        var startCount: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return starts
+        }
+
+        func start() {
+            lock.lock()
+            starts += 1
+            lock.unlock()
+        }
+
+        func stop() {}
+    }
+
+    let pipeline = Pipeline()
+
+    private let lock = NSLock()
+    private var storedKeys: [PayloadKey] = []
+    private var storedPorts: [(Int, Int, Int)] = []
+
+    var keys: [PayloadKey] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedKeys
+    }
+
+    var ports: [(Int, Int, Int)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedPorts
+    }
+
+    func make(
+        _ payloadKey: PayloadKey,
+        _ serverDataPort: Int,
+        _ serverControlPort: Int,
+        _ timingPort: Int
+    ) -> RTSPStreamPipeline {
+        lock.lock()
+        storedKeys.append(payloadKey)
+        storedPorts.append((serverDataPort, serverControlPort, timingPort))
+        lock.unlock()
+        return pipeline
     }
 }

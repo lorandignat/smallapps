@@ -61,6 +61,19 @@ final class ServiceAdvertiser {
     /// like, which is what criterion 3 asserts.
     private(set) var listener: ReceiverListener?
 
+    /// The HAP server that answers pairing and arms `controlKeys` (TASK-060).
+    ///
+    /// One instance per advertisement, shared with ``router``: the router
+    /// consults the very server that the pairing exchange updates. `nil` before
+    /// ``start()`` and after ``stop()``.
+    private(set) var pairingServer: HAPServer?
+
+    /// The router that answers the AirPlay port (TASK-060).
+    ///
+    /// Built in ``start()`` with ``pairingServer`` and dropped in ``stop()``,
+    /// so it never outlives the listener it serves.
+    private(set) var router: RTSPRouter?
+
     /// Called on every state change: on the listener's private queue once the
     /// listener exists, on the caller's thread when a start is refused before
     /// one is made. Set it before ``start()``.
@@ -68,6 +81,10 @@ final class ServiceAdvertiser {
 
     /// Publishes the `_hap._tcp` advertisement; injected for tests.
     private let hapPublisher: HAPServicePublisher
+
+    /// Builds the stream pipeline the router creates on `SETUP`; injected for
+    /// tests. Defaults to the production chain (TASK-060).
+    private let streamPipelineFactory: RTSPStreamPipelineFactory
 
     private let lock = NSLock()
     private var storedState: State = .idle
@@ -91,16 +108,20 @@ final class ServiceAdvertiser {
     ///     identity (`DeviceIdentity`).
     ///   - hapPublisher: registers `_hap._tcp`; defaults to Foundation
     ///     `NetService`. Tests inject a spy.
+    ///   - streamPipelineFactory: builds the pipeline on `SETUP`; defaults to
+    ///     the production chain. Tests inject a spy.
     init(
         name: String = AppInfo.displayName,
         port: NWEndpoint.Port = .init(rawValue: 7000)!,
         deviceID: String = DeviceIdentity.current,
-        hapPublisher: HAPServicePublisher = FoundationHAPServicePublisher()
+        hapPublisher: HAPServicePublisher = FoundationHAPServicePublisher(),
+        streamPipelineFactory: @escaping RTSPStreamPipelineFactory = RTSPStreamPipelineFactoryDefaults.live
     ) {
         self.name = name
         self.port = port
         self.deviceID = deviceID
         self.hapPublisher = hapPublisher
+        self.streamPipelineFactory = streamPipelineFactory
     }
 
     /// Validates the inputs and starts the listener with the service attached.
@@ -146,8 +167,15 @@ final class ServiceAdvertiser {
         // TASK-016/TASK-024: the HAP server answers HTTP; the router detects
         // RTSP/1.0 on the request line and routes it before HTTP handling,
         // while HTTP/1.1 still reaches the HAP server unchanged.
+        // TASK-060: exactly one server instance serves pairing and RTSP, so
+        // the `controlKeys` it arms are the ones the router checks.
         let server = HAPServer()
-        let router = RTSPRouter(server: server)
+        let router = RTSPRouter(
+            server: server,
+            streamPipelineFactory: streamPipelineFactory
+        )
+        pairingServer = server
+        self.router = router
         listener.connectionHandler = router.handle
         listener.onStateChange = { [weak self] state in
             self?.listenerChanged(state)
@@ -173,6 +201,8 @@ final class ServiceAdvertiser {
     func stop() {
         hapPublisher.withdraw()
         listener?.stop()
+        router = nil
+        pairingServer = nil
     }
 
     /// `kDNSServiceErr_PolicyDenied` from `<dns_sd.h>`: the local network

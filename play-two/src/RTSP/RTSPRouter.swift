@@ -28,8 +28,8 @@ final class RTSPRouter {
     /// `RTSPTransportSession`. No real ports are bound here.
     let transportServerPortProvider: RTSPTransportSession.ServerPortProvider
 
-    /// Builds the stream pipeline after a successful `SETUP`. The default is a
-    /// no-op placeholder until TASK-060 supplies the real chain.
+    /// Builds the stream pipeline after a successful `SETUP`. The default is
+    /// the production receive/playback chain (TASK-060); tests inject spies.
     let streamPipelineFactory: RTSPStreamPipelineFactory
 
     private let queue = DispatchQueue(label: "com.lorand.playtwo.rtsp-router")
@@ -37,7 +37,7 @@ final class RTSPRouter {
     init(
         server: HAPServer = HAPServer(),
         transportServerPortProvider: @escaping RTSPTransportSession.ServerPortProvider = { (6000, 6001, 6002) },
-        streamPipelineFactory: @escaping RTSPStreamPipelineFactory = RTSPStreamPipelineFactoryDefaults.noOp
+        streamPipelineFactory: @escaping RTSPStreamPipelineFactory = RTSPStreamPipelineFactoryDefaults.live
     ) {
         self.server = server
         self.transportServerPortProvider = transportServerPortProvider

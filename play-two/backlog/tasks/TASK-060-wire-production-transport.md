@@ -2,8 +2,8 @@
 id: TASK-060
 title: Wire the production RTSP session to the audio pipeline
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-058, TASK-059]
 estimate: small
