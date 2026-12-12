@@ -11,9 +11,13 @@ import Network
 /// unparsable input.
 final class RTSPRouter {
 
-    private final class ConnectionState {
+    /// Per-connection state shared by the RTSP handlers. Exposed so tests can
+    /// drive `responsePayload` without opening a network connection.
+    final class ConnectionState {
         var fairPlaySession: PlayFairSession?
         var transportSession: RTSPTransportSession?
+        var streamPipeline: RTSPStreamPipeline?
+        var streamPipelineStarted = false
     }
 
     /// The HAP server that owns HTTP routes. HTTP requests are routed through
@@ -24,14 +28,20 @@ final class RTSPRouter {
     /// `RTSPTransportSession`. No real ports are bound here.
     let transportServerPortProvider: RTSPTransportSession.ServerPortProvider
 
+    /// Builds the stream pipeline after a successful `SETUP`. The default is a
+    /// no-op placeholder until TASK-060 supplies the real chain.
+    let streamPipelineFactory: RTSPStreamPipelineFactory
+
     private let queue = DispatchQueue(label: "com.lorand.playtwo.rtsp-router")
 
     init(
         server: HAPServer = HAPServer(),
-        transportServerPortProvider: @escaping RTSPTransportSession.ServerPortProvider = { (6000, 6001, 6002) }
+        transportServerPortProvider: @escaping RTSPTransportSession.ServerPortProvider = { (6000, 6001, 6002) },
+        streamPipelineFactory: @escaping RTSPStreamPipelineFactory = RTSPStreamPipelineFactoryDefaults.noOp
     ) {
         self.server = server
         self.transportServerPortProvider = transportServerPortProvider
+        self.streamPipelineFactory = streamPipelineFactory
     }
 
     /// Handles one accepted connection: reads until the protocol can be
@@ -221,22 +231,7 @@ final class RTSPRouter {
         secureChannel: HAPSecureChannel? = nil,
         completion: @escaping () -> Void
     ) {
-        let payload: Data
-        if request.method == "OPTIONS" {
-            payload = RTSPResponse.options(for: request)
-        } else if request.method == "POST", requestPath(for: request) == "/fp-setup" {
-            payload = handleFairPlayPost(request, state: state)
-        } else if request.method == "SETUP" {
-            if Self.hasEkey(in: request.body) {
-                payload = handleFairPlaySetup(request, state: state)
-            } else {
-                payload = handleTransportSetup(request, state: state)
-            }
-        } else if Self.transportMethods.contains(request.method) {
-            payload = handleTransportDispatch(request, state: state)
-        } else {
-            payload = RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
-        }
+        let payload = responsePayload(to: request, state: state)
 
         let response: Data
         if let secureChannel {
@@ -262,6 +257,33 @@ final class RTSPRouter {
                 completion()
             }
         )
+    }
+
+    /// Builds the per-connection state used by the request handlers. Exposed
+    /// so tests can drive `responsePayload` without a network connection.
+    func makeConnectionState() -> ConnectionState {
+        ConnectionState()
+    }
+
+    /// The unsealed response bytes for one request. Lifecycle side effects
+    /// (`SETUP`/`RECORD`/`TEARDOWN` pipeline handling) happen here, so the
+    /// socket-free tests see the same behaviour as a live connection.
+    func responsePayload(to request: RTSPRequest, state: ConnectionState) -> Data {
+        if request.method == "OPTIONS" {
+            return RTSPResponse.options(for: request)
+        } else if request.method == "POST", requestPath(for: request) == "/fp-setup" {
+            return handleFairPlayPost(request, state: state)
+        } else if request.method == "SETUP" {
+            if Self.hasEkey(in: request.body) {
+                return handleFairPlaySetup(request, state: state)
+            } else {
+                return handleTransportSetup(request, state: state)
+            }
+        } else if Self.transportMethods.contains(request.method) {
+            return handleTransportDispatch(request, state: state)
+        } else {
+            return RTSPResponse.response(for: request, status: 501, reason: "Not Implemented")
+        }
     }
 
     private func handleFairPlayPost(_ request: RTSPRequest, state: ConnectionState) -> Data {
@@ -295,6 +317,18 @@ final class RTSPRouter {
         let session = transportSession(in: state)
 
         let result = session.handleSetup(request)
+        if result.status == 200,
+           let payloadKey = session.payloadKey,
+           let ports = session.serverPorts {
+            // A replacement SETUP starts a fresh pipeline; dispose any old one
+            // first so a started pipeline is stopped exactly once.
+            discardStreamPipeline(state: state)
+            state.streamPipeline = streamPipelineFactory(payloadKey, ports.0, ports.1, ports.2)
+            state.streamPipelineStarted = false
+        } else {
+            discardStreamPipeline(state: state)
+        }
+
         let reason = result.status == 200 ? "OK" : "Bad Request"
         return RTSPResponse.response(
             for: request,
@@ -303,6 +337,16 @@ final class RTSPRouter {
             body: result.body,
             headers: result.headers
         )
+    }
+
+    /// Stops (when started) and drops the current pipeline. Leaves the state at
+    /// "no pipeline, not started" so a later `stop()` cannot run twice.
+    private func discardStreamPipeline(state: ConnectionState) {
+        if state.streamPipelineStarted {
+            state.streamPipeline?.stop()
+        }
+        state.streamPipeline = nil
+        state.streamPipelineStarted = false
     }
 
     /// The per-connection transport session, created on first use: the same
@@ -330,6 +374,31 @@ final class RTSPRouter {
     /// a successful plist `SETUP` (or after `TEARDOWN`).
     private func handleTransportDispatch(_ request: RTSPRequest, state: ConnectionState) -> Data {
         let result = transportSession(in: state).dispatch(method: request.method, request: request)
+
+        if result.status == 200 {
+            switch request.method {
+            case "RECORD":
+                // Repeated RECORD is a no-op: the pipeline starts only once.
+                if let pipeline = state.streamPipeline, !state.streamPipelineStarted {
+                    pipeline.start()
+                    state.streamPipelineStarted = true
+                }
+            case "TEARDOWN":
+                // The session answers 454 on a second TEARDOWN, so this runs at
+                // most once per pipeline. Drop it either way to prevent a
+                // second stop.
+                if let pipeline = state.streamPipeline {
+                    if state.streamPipelineStarted {
+                        pipeline.stop()
+                    }
+                    state.streamPipeline = nil
+                    state.streamPipelineStarted = false
+                }
+            default:
+                break
+            }
+        }
+
         let reason: String
         switch result.status {
         case 200:

@@ -306,6 +306,84 @@ final class RTSPRouteTests: XCTestCase {
         )
     }
 
+    // MARK: - TASK-058 stream pipeline lifecycle
+
+    func testSetupThenRecordStartsInjectedPipelineOnceWithKeyAndPorts() throws {
+        let spy = PipelineSpy()
+        let (listener, connection) = try startRouter(streamPipelineFactory: spy.make)
+        defer { connection.cancel() }
+
+        let setupResponse = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 4, body: try transportSetupBody()),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: setupResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+        let recordResponse = try exchange(
+            rtspRequest(method: "RECORD", target: "rtsp://127.0.0.1/stream", cseq: 5, body: Data()),
+            over: connection
+        )
+        stop(listener)
+
+        XCTAssertTrue(String(decoding: recordResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+        XCTAssertEqual(spy.startCount, 1, "RECORD must start the injected pipeline once")
+        XCTAssertEqual(spy.createdKeys, [try PayloadKey(bytes: Data(repeating: 0x5A, count: 32))])
+        XCTAssertEqual(spy.createdPorts.first?.0, 6000)
+        XCTAssertEqual(spy.createdPorts.first?.1, 6001)
+        XCTAssertEqual(spy.createdPorts.first?.2, 6002)
+    }
+
+    func testSecondTeardownAnswers454AndDoesNotStopPipelineAgain() throws {
+        let spy = PipelineSpy()
+        let (listener, connection) = try startRouter(streamPipelineFactory: spy.make)
+        defer { connection.cancel() }
+
+        _ = try exchange(
+            rtspRequest(method: "SETUP", target: "rtsp://127.0.0.1/stream", cseq: 4, body: try transportSetupBody()),
+            over: connection
+        )
+        _ = try exchange(
+            rtspRequest(method: "RECORD", target: "rtsp://127.0.0.1/stream", cseq: 5, body: Data()),
+            over: connection
+        )
+        let teardownResponse = try exchange(
+            rtspRequest(method: "TEARDOWN", target: "rtsp://127.0.0.1/stream", cseq: 6, body: Data()),
+            over: connection
+        )
+        XCTAssertTrue(String(decoding: teardownResponse, as: UTF8.self).hasPrefix("RTSP/1.0 200 OK\r\n"))
+        XCTAssertEqual(spy.stopCount, 1, "TEARDOWN must stop the pipeline once")
+
+        let secondTeardown = try exchange(
+            rtspRequest(method: "TEARDOWN", target: "rtsp://127.0.0.1/stream", cseq: 7, body: Data()),
+            over: connection
+        )
+        stop(listener)
+
+        XCTAssertTrue(
+            String(decoding: secondTeardown, as: UTF8.self).hasPrefix("RTSP/1.0 454 Session Not Found\r\n"),
+            "a second TEARDOWN must answer 454, got: \(String(decoding: secondTeardown, as: UTF8.self))"
+        )
+        XCTAssertEqual(spy.stopCount, 1, "a second TEARDOWN must not stop the pipeline again")
+    }
+
+    func testRecordWithoutSetupAnswers454AndCreatesNoPipeline() throws {
+        let spy = PipelineSpy()
+        let (listener, connection) = try startRouter(streamPipelineFactory: spy.make)
+        defer { connection.cancel() }
+
+        let response = try exchange(
+            rtspRequest(method: "RECORD", target: "rtsp://127.0.0.1/stream", cseq: 4, body: Data()),
+            over: connection
+        )
+        stop(listener)
+
+        XCTAssertTrue(
+            String(decoding: response, as: UTF8.self).hasPrefix("RTSP/1.0 454 Session Not Found\r\n"),
+            "RECORD without SETUP must answer 454, got: \(String(decoding: response, as: UTF8.self))"
+        )
+        XCTAssertEqual(spy.createCount, 0, "RECORD without SETUP must not create a pipeline")
+        XCTAssertEqual(spy.startCount, 0)
+    }
+
     // MARK: - HAP-secure RTSP
 
     func testPairVerifiedHAPSecureFramedOptionsReturnsSealedRTSPResponse() throws {
@@ -405,8 +483,11 @@ final class RTSPRouteTests: XCTestCase {
 
     /// Starts a router-backed listener on a free ephemeral port and returns a
     /// connected client connection. The router owns HTTP and RTSP dispatch.
-    private func startRouter(server: HAPServer = HAPServer()) throws -> (NWListenerOwner, NWConnection) {
-        let router = RTSPRouter(server: server)
+    private func startRouter(
+        server: HAPServer = HAPServer(),
+        streamPipelineFactory: @escaping RTSPStreamPipelineFactory = RTSPStreamPipelineFactoryDefaults.noOp
+    ) throws -> (NWListenerOwner, NWConnection) {
+        let router = RTSPRouter(server: server, streamPipelineFactory: streamPipelineFactory)
         let listener = ReceiverListener(port: try freePort())
         listener.connectionHandler = router.handle
 
@@ -764,3 +845,76 @@ private struct NWListenerOwner {
 private struct SocketError: Error {
     let code: Int32
 }
+
+/// Thread-safe spy pipeline/factory for the router integration tests.
+private final class PipelineSpy {
+    private final class Pipeline: RTSPStreamPipeline {
+        private let lock = NSLock()
+        private var starts = 0
+        private var stops = 0
+
+        var startCount: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return starts
+        }
+
+        var stopCount: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return stops
+        }
+
+        func start() {
+            lock.lock()
+            starts += 1
+            lock.unlock()
+        }
+
+        func stop() {
+            lock.lock()
+            stops += 1
+            lock.unlock()
+        }
+    }
+
+    private let pipeline = Pipeline()
+    private let lock = NSLock()
+    private var keys: [PayloadKey] = []
+    private var ports: [(Int, Int, Int)] = []
+
+    var startCount: Int { pipeline.startCount }
+    var stopCount: Int { pipeline.stopCount }
+
+    var createdKeys: [PayloadKey] {
+        lock.lock()
+        defer { lock.unlock() }
+        return keys
+    }
+
+    var createdPorts: [(Int, Int, Int)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return ports
+    }
+
+    var createCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return keys.count
+    }
+
+    func make(
+        _ payloadKey: PayloadKey,
+        _ serverDataPort: Int,
+        _ serverControlPort: Int,
+        _ timingPort: Int
+    ) -> RTSPStreamPipeline {
+        lock.lock()
+        keys.append(payloadKey)
+        ports.append((serverDataPort, serverControlPort, timingPort))
+        lock.unlock()
+        return pipeline
+    }
+}
+

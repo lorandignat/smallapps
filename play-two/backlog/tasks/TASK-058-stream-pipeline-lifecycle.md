@@ -2,8 +2,8 @@
 id: TASK-058
 title: Start and stop the stream pipeline from SETUP/RECORD/TEARDOWN
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-055, TASK-057]
 estimate: small

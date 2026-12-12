@@ -55,6 +55,10 @@ final class RTSPTransportSession {
     /// callers. Never logged.
     private(set) var payloadKey: PayloadKey?
 
+    /// Server transport ports selected for the current `SETUP`; nil before a
+    /// successful `SETUP`, after an invalid `SETUP` and after `TEARDOWN`.
+    private(set) var serverPorts: ServerPorts?
+
     /// Current session state; starts as `idle`, transitions on SETUP/RECORD/PAUSE/FLUSH/TEARDOWN.
     private(set) var sessionState: SessionState = .idle
 
@@ -73,6 +77,7 @@ final class RTSPTransportSession {
     /// Handles one binary-plist `SETUP` request.
     func handleSetup(_ request: RTSPRequest) -> Result {
         payloadKey = nil
+        serverPorts = nil
         sessionState = .idle
 
         guard let parsed = Self.parseSingleType96Stream(from: request.body) else {
@@ -105,6 +110,7 @@ final class RTSPTransportSession {
         }
 
         payloadKey = streamPayloadKey
+        serverPorts = (serverDataPort, serverControlPort, timingPort)
         sessionState = .ready
         return Result(
             status: 200,
@@ -142,6 +148,7 @@ final class RTSPTransportSession {
         guard hasActiveSession else { return .sessionNotFound }
         sessionState = .ended
         payloadKey = nil
+        serverPorts = nil
         return resultWithStatus(200)
     }
 
