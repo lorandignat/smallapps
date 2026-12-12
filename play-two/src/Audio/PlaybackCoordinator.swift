@@ -17,8 +17,8 @@ extension RTPReceiver: RTPPacketSource {}
 /// (TASK-037).
 ///
 /// Every collaborator is injected: the packet source (normally an
-/// `RTPReceiver`), the jitter `AudioBuffer`, the `AudioOutput`, the 16-byte
-/// `StreamKey`, the payload-decryption seam and the retransmit sink. Nothing
+/// `RTPReceiver`), the jitter `AudioBuffer`, the `AudioOutput`, the 32-byte
+/// `PayloadKey`, the payload-decryption seam and the retransmit sink. Nothing
 /// opens a socket, creates an `AVAudioEngine` or performs crypto in `init`, so
 /// the coordinator can be exercised on a simulator.
 ///
@@ -42,8 +42,11 @@ final class PlaybackCoordinator {
         case running
     }
 
-    /// Maps a ciphertext RTP payload plus the stream key to a decodable frame.
-    typealias PayloadDecryptor = (Data, StreamKey) -> Data
+    /// Maps a whole RTP packet plus the 32-byte payload key to a decodable
+    /// frame. Receives the full packet so the decryptor can build the nonce and
+    /// AAD from its header; may throw to reject a packet that fails
+    /// authentication or is malformed.
+    typealias PayloadDecryptor = (RTPPacket, PayloadKey) throws -> Data
 
     /// Decodes one ALAC frame to 16-bit little-endian PCM. Defaults to the
     /// real decoder; injected so a test can observe the input without decoding.
@@ -56,7 +59,7 @@ final class PlaybackCoordinator {
     private let receiver: RTPPacketSource
     private let buffer: AudioBuffer
     private let output: AudioOutput
-    private let streamKey: StreamKey
+    private let payloadKey: PayloadKey
     private let decryptPayload: PayloadDecryptor
     private let decode: Decoder
     private let sendRetransmit: RetransmitSender
@@ -79,7 +82,7 @@ final class PlaybackCoordinator {
     ///   - buffer: Jitter buffer the coordinator enqueues into and drains.
     ///   - output: Playback sink; `start()` is called before packets are
     ///     scheduled.
-    ///   - streamKey: The 16-byte key handed to ``PayloadDecryptor``.
+    ///   - payloadKey: The 32-byte payload key handed to ``PayloadDecryptor``.
     ///   - decryptPayload: Real payload decryption. Required: there is no
     ///     default, so no fake crypto can ship accidentally.
     ///   - decode: ALAC frame decoder; defaults to `ALACDecoder.decode`.
@@ -88,7 +91,7 @@ final class PlaybackCoordinator {
     init(receiver: RTPPacketSource,
          buffer: AudioBuffer,
          output: AudioOutput,
-         streamKey: StreamKey,
+         payloadKey: PayloadKey,
          decryptPayload: @escaping PayloadDecryptor,
          decode: @escaping Decoder = ALACDecoder.decode,
          sendRetransmit: @escaping RetransmitSender = { _ in },
@@ -96,7 +99,7 @@ final class PlaybackCoordinator {
         self.receiver = receiver
         self.buffer = buffer
         self.output = output
-        self.streamKey = streamKey
+        self.payloadKey = payloadKey
         self.decryptPayload = decryptPayload
         self.decode = decode
         self.sendRetransmit = sendRetransmit
@@ -143,9 +146,10 @@ final class PlaybackCoordinator {
     ///
     /// A forward sequence gap within the buffer window emits one retransmit
     /// request per missing sequence. The packet is then enqueued and the
-    /// buffer is drained in timestamp order; each drained packet is decrypted,
-    /// decoded and scheduled. A decode failure is logged and skips that packet
-    /// only — no partial PCM is scheduled.
+    /// buffer is drained in timestamp order; each drained packet is decrypted
+    /// (with the whole packet and the payload key), decoded and scheduled. A
+    /// decryption or decode failure is logged and skips that packet only — no
+    /// PCM is scheduled for it.
     func handlePacket(_ packet: RTPPacket) {
         for missing in noteSequence(packet) {
             sendRetransmit(RetransmitRequest.make(missingSequence: missing))
@@ -194,7 +198,13 @@ final class PlaybackCoordinator {
     /// empty buffer without reading it, so an idle drain is not an underrun.
     private func drainBuffer() {
         while buffer.count > 0, let packet = buffer.dequeue() {
-            let frame = decryptPayload(packet.payload, streamKey)
+            let frame: Data
+            do {
+                frame = try decryptPayload(packet, payloadKey)
+            } catch {
+                eventLog?.record("decrypt failure: sequence \(packet.sequenceNumber): \(error)")
+                continue
+            }
             let pcm: Data
             do {
                 pcm = try decode(frame)

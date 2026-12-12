@@ -54,26 +54,25 @@ final class PlaybackCoordinatorTests: XCTestCase {
 
     // MARK: - 2. A packet is buffered, decrypted with the key, decoded, scheduled
 
-    func testPacketIsBufferedDecodedAndScheduledWithTheStreamKey() throws {
+    func testPacketIsBufferedDecodedAndScheduledWithThePayloadKey() throws {
         let source = FakePacketSource()
         let engine = RecordingEngine()
         let output = AudioOutput(engine: engine, session: FakeAudioSession())
         let buffer = AudioBuffer(depth: AudioBuffer.defaultDepth)
         let seam = RecordingSeam(frame: alacFrame())
-        let key = try StreamKey(bytes: Data([0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
-                                             0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF]))
+        let key = try PayloadKey(bytes: Data(repeating: 0xA5, count: 32))
         let coordinator = PlaybackCoordinator(receiver: source,
                                               buffer: buffer,
                                               output: output,
-                                              streamKey: key,
+                                              payloadKey: key,
                                               decryptPayload: seam.decrypt)
         try coordinator.start()
 
         let packet = makePacket(sequence: 100, payload: Data([0xAA, 0xBB]))
         source.emit(packet) // through the receiver's onPacket, not a direct call
 
-        XCTAssertEqual(seam.keys, [key], "the seam received the coordinator's StreamKey")
-        XCTAssertEqual(seam.payloads, [packet.payload], "the seam received the RTP payload")
+        XCTAssertEqual(seam.keys, [key], "the seam received the coordinator's PayloadKey")
+        XCTAssertEqual(seam.packets, [packet], "the seam received the whole RTP packet")
         XCTAssertEqual(engine.scheduledPCMCount, 1, "one decoded buffer is scheduled")
         XCTAssertEqual(engine.scheduledFrameLengths, [16], "the real ALAC fixture decoded")
         XCTAssertEqual(engine.scheduledSamples, [expectedSamples],
@@ -93,11 +92,11 @@ final class PlaybackCoordinatorTests: XCTestCase {
         let buffer = AudioBuffer(depth: 8)
         let seam = RecordingSeam(frame: alacFrame())
         let retransmit = RetransmitRecorder()
-        let key = try StreamKey(bytes: Data(repeating: 0x5A, count: 16))
+        let key = try PayloadKey(bytes: Data(repeating: 0x5A, count: 32))
         let coordinator = PlaybackCoordinator(receiver: source,
                                               buffer: buffer,
                                               output: output,
-                                              streamKey: key,
+                                              payloadKey: key,
                                               decryptPayload: seam.decrypt,
                                               sendRetransmit: retransmit.record)
         try coordinator.start()
@@ -118,16 +117,47 @@ final class PlaybackCoordinatorTests: XCTestCase {
         coordinator.stop()
     }
 
+    // MARK: - 4. A throwing decryptor skips the packet, logs, schedules nothing
+
+    func testThrowingDecryptorSkipsPacketLogsAndSchedulesNothing() throws {
+        let source = FakePacketSource()
+        let engine = RecordingEngine()
+        let output = AudioOutput(engine: engine, session: FakeAudioSession())
+        let buffer = AudioBuffer(depth: AudioBuffer.defaultDepth)
+        let log = EventLog()
+        let key = try PayloadKey(bytes: Data(repeating: 0x3C, count: 32))
+        let coordinator = PlaybackCoordinator(receiver: source,
+                                              buffer: buffer,
+                                              output: output,
+                                              payloadKey: key,
+                                              decryptPayload: { _, _ in throw DecryptFailure.rejected },
+                                              eventLog: log)
+        try coordinator.start()
+
+        source.emit(makePacket(sequence: 100))
+
+        XCTAssertEqual(engine.scheduledPCMCount, 0,
+                       "no PCM is scheduled for a packet the decryptor rejected")
+        XCTAssertEqual(buffer.count, 0, "the rejected packet left the jitter buffer")
+        XCTAssertEqual(buffer.underrunCount, 0)
+        XCTAssertTrue(log.entries.contains { $0.message.contains("decrypt failure")
+                                             && $0.message.contains("sequence 100") },
+                      "the decryption failure is logged with the packet's sequence")
+        XCTAssertEqual(coordinator.state, .running)
+
+        coordinator.stop()
+    }
+
     // MARK: - Helpers
 
     private func makeCoordinator(source: FakePacketSource,
                                  output: AudioOutput) throws -> PlaybackCoordinator {
         let seam = RecordingSeam(frame: alacFrame())
-        let key = try StreamKey(bytes: Data(repeating: 0x7E, count: 16))
+        let key = try PayloadKey(bytes: Data(repeating: 0x7E, count: 32))
         return PlaybackCoordinator(receiver: source,
                                    buffer: AudioBuffer(),
                                    output: output,
-                                   streamKey: key,
+                                   payloadKey: key,
                                    decryptPayload: seam.decrypt)
     }
 
@@ -162,22 +192,27 @@ private final class FakePacketSource: RTPPacketSource {
     func emit(_ packet: RTPPacket) { onPacket?(packet) }
 }
 
-/// Records the key and ciphertext the coordinator hands to the decrypt seam,
+/// Records the packet and key the coordinator hands to the decrypt seam,
 /// returning the committed ALAC fixture. This is a test fixture, not crypto.
 private final class RecordingSeam {
     private let frame: Data
-    private(set) var keys: [StreamKey] = []
-    private(set) var payloads: [Data] = []
+    private(set) var keys: [PayloadKey] = []
+    private(set) var packets: [RTPPacket] = []
 
     init(frame: Data) {
         self.frame = frame
     }
 
-    func decrypt(_ payload: Data, _ key: StreamKey) -> Data {
-        payloads.append(payload)
+    func decrypt(_ packet: RTPPacket, _ key: PayloadKey) throws -> Data {
+        packets.append(packet)
         keys.append(key)
         return frame
     }
+}
+
+/// Error raised by the throwing fixture seam (criterion 3).
+private enum DecryptFailure: Error, Equatable {
+    case rejected
 }
 
 /// Records the bytes the coordinator asks to send to the sender.

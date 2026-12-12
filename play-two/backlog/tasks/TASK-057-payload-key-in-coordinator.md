@@ -2,8 +2,8 @@
 id: TASK-057
 title: Use the payload key in PlaybackCoordinator
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-056]
 estimate: small
