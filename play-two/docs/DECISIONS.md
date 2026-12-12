@@ -617,3 +617,23 @@ Workspace-level decisions live in `../../docs/DECISIONS.md`.
   change; this is a rename plus deletion of the now-empty alias file.
 - consequences: The type names match the implementation. `FairPlayTests` keeps
   its name because it tests the FairPlay protocol, not the alias.
+
+## DEC-030 — NTP response timestamp fields follow NTP semantics
+
+- date: 2026-12-12
+- status: accepted
+- owner: ba
+- context: TASK-059's context says "origin timestamp copied from request bytes
+  40..47, receive and transmit timestamps from the clock", while its
+  acceptance criterion 1 says the response's bytes 40..47 equal the request's
+  transmit timestamp. Those two sentences cannot both be true: in NTP the
+  response's origin timestamp (bytes 24..31) echoes the client's transmit
+  timestamp (request bytes 40..47), and the response's transmit timestamp
+  (bytes 40..47) comes from the server clock.
+- decision: The context sentence and NTP semantics win. Response layout:
+  byte 0 `0x24`, origin at 24..31 = request 40..47, receive at 32..39 and
+  transmit at 40..47 from the injected clock. QA verifies both fields
+  explicitly and records the criterion-1 wording as a task defect to re-cut,
+  not a code failure.
+- consequences: No code change beyond the implemented NTP semantics; PM
+  should reword criterion 1 when TASK-059 is re-cut.

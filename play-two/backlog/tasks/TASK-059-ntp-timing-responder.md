@@ -2,8 +2,8 @@
 id: TASK-059
 title: Answer NTP timing requests on the session timing port
 feature: FEAT-012
-status: approved
-attempts: 0
+status: done
+attempts: 1
 owner: developer
 depends_on: [TASK-058]
 estimate: small

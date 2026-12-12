@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-12-08 · **Phase:** build (native AirPlay 2) · **Active feature:** FEAT-012 — native AirPlay 2 transport (`DEC-027`), 19 tasks TASK-043..061; FEAT-010 folded in, FEAT-011 parked
-· **Active task:** none — TASK-058 done; next TASK-059
+· **Active task:** none — TASK-059 done; next TASK-060
 
 ## Features
 
@@ -99,7 +99,7 @@ broken down into TASK-043..061.
 | TASK-056 | FEAT-012 | Decrypt type-96 RTP payloads with ChaCha20-Poly1305 | done | 1 | PASS 2026-12-12 — qa/reports/TASK-056-review.md (213/0) |
 | TASK-057 | FEAT-012 | Use the payload key in PlaybackCoordinator | done | 1 | PASS 2026-12-12 — qa/reports/TASK-057-review.md (214/0) |
 | TASK-058 | FEAT-012 | Start and stop the stream pipeline from SETUP/RECORD/TEARDOWN | done | 1 | PASS 2026-12-12 — qa/reports/TASK-058-review.md (224/0) |
-| TASK-059 | FEAT-012 | Answer NTP timing requests on the session timing port | approved | 0 | — |
+| TASK-059 | FEAT-012 | Answer NTP timing requests on the session timing port | done | 1 | PASS 2026-12-12 — qa/reports/TASK-059-review.md (230/0; DEC-030) |
 | TASK-060 | FEAT-012 | Wire the production RTSP session to the audio pipeline | approved | 0 | — |
 | TASK-061 | FEAT-012 | Observe S3 on the iPhone 6s and Apple TV | proposed | 0 | — |
 
