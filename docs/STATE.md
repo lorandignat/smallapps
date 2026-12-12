@@ -2,8 +2,8 @@
 
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
-**Updated:** 2026-12-07 · **Active project:** `play-two`
-**Mode:** paused break — FEAT-012 TASK-051 done; 179/0; TASK-052 next; seaglass on all
+**Updated:** 2026-12-12 · **Active project:** `play-two`
+**Mode:** build — FEAT-012 TASK-056 done; 213/0; TASK-057 next
 **Shared toolchain:** git under `.tooling/`
 
 ## Status

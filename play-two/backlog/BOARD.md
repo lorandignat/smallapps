@@ -4,7 +4,7 @@ Owner: `pm`. The single place to see what is happening in this project. The BA
 reads it every cycle.
 
 **Updated:** 2026-12-08 · **Phase:** build (native AirPlay 2) · **Active feature:** FEAT-012 — native AirPlay 2 transport (`DEC-027`), 19 tasks TASK-043..061; FEAT-010 folded in, FEAT-011 parked
-· **Active task:** none — TASK-055 done; next TASK-056
+· **Active task:** none — TASK-056 done; next TASK-057
 
 ## Features
 
@@ -96,7 +96,7 @@ broken down into TASK-043..061.
 | TASK-053 | FEAT-012 | Answer RECORD, PAUSE, FLUSH, TEARDOWN | done | 1 | PASS 2026-12-08 — qa/reports/TASK-053-review.md (204/0) |
 | TASK-054 | FEAT-012 | Answer GET_PARAMETER, SET_PARAMETER, ANNOUNCE | done | 1 | PASS 2026-12-08 — qa/reports/TASK-054-review.md (204/0) |
 | TASK-055 | FEAT-012 | Route the session and parameter RTSP methods | done | 1 | PASS 2026-12-08 — qa/reports/TASK-055-review.md (207/0) |
-| TASK-056 | FEAT-012 | Decrypt type-96 RTP payloads with ChaCha20-Poly1305 | approved | 0 | — |
+| TASK-056 | FEAT-012 | Decrypt type-96 RTP payloads with ChaCha20-Poly1305 | done | 1 | PASS 2026-12-12 — qa/reports/TASK-056-review.md (213/0) |
 | TASK-057 | FEAT-012 | Use the payload key in PlaybackCoordinator | approved | 0 | — |
 | TASK-058 | FEAT-012 | Start and stop the stream pipeline from SETUP/RECORD/TEARDOWN | approved | 0 | — |
 | TASK-059 | FEAT-012 | Answer NTP timing requests on the session timing port | approved | 0 | — |
