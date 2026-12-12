@@ -11,7 +11,7 @@ FEAT-005 code/task level complete (TASK-022..028 PASS; real owner-supplied FairP
 
 ## Next action
 
-DEC-027 (2026-12-07) authorizes **FEAT-012, native AirPlay 2 transport**. TASK-043..060 PASS at 235/0; `_hap._tcp`, HAP-secure RTSP, session + type-96 `SETUP` 200/`Transport`, and FairPlay classification are in place. Remaining: human `TASK-061` (S3 on iPhone 6s + Apple TV) (RTP ChaCha20-Poly1305, coordinator/stream wiring, NTP timing, production transport) and human `S3`. No real Apple TV audio verified; FEAT-011 v2 stays parked.
+DEC-027 (2026-12-07) authorizes **FEAT-012, native AirPlay 2 transport**. TASK-043..060 PASS at 235/0; `_hap._tcp`, HAP-secure RTSP, session + type-96 `SETUP` 200/`Transport`, and FairPlay classification are in place. Remaining: human `TASK-061` (S3 on iPhone 6s + Apple TV) — checklist in `docs/S3-OBSERVATION.md` (RTP ChaCha20-Poly1305, coordinator/stream wiring, NTP timing, production transport) and human `S3`. No real Apple TV audio verified; FEAT-011 v2 stays parked.
 
 ## Blocker
 

@@ -3,7 +3,7 @@
 > Workspace-level only. Each project has its own `docs/STATE.md`. Under 40 lines.
 
 **Updated:** 2026-12-12 · **Active project:** `play-two`
-**Mode:** build — FEAT-012 TASK-056 done; 213/0; TASK-057 next
+**Mode:** build — FEAT-012 code tasks done (TASK-043..060); 235/0; TASK-061 awaits human S3 observation
 **Shared toolchain:** git under `.tooling/`
 
 ## Status
